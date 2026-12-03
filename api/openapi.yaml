@@ -64,8 +64,62 @@ paths:
                 $ref: '#/components/schemas/Error'
         '204':
           description: 'There is no content to send for this request, but the headers may be useful. '
+  /api/event-types/{id}/availability:
+    get:
+      operationId: EventTypes_availability
+      description: Доступность типа встречи на 14 дней.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Availability'
+                  - $ref: '#/components/schemas/Error'
 components:
   schemas:
+    Availability:
+      type: object
+      required:
+        - eventTypeId
+        - days
+      properties:
+        eventTypeId:
+          type: string
+          description: UUID типа встречи.
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayAvailability'
+          description: Дни окна бронирования.
+      description: Доступность типа встречи на 14 дней.
+    DayAvailability:
+      type: object
+      required:
+        - date
+        - freeCount
+        - slots
+      properties:
+        date:
+          type: string
+          description: Дата в формате YYYY-MM-DD.
+        freeCount:
+          type: integer
+          format: int32
+          description: Количество свободных слотов.
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: Слоты дня.
+      description: Доступность на один день.
     Error:
       type: object
       required:
@@ -124,3 +178,22 @@ components:
           format: int32
           description: Длительность встречи в минутах.
       description: Данные для создания типа встречи.
+    Slot:
+      type: object
+      required:
+        - startAt
+        - endAt
+        - available
+      properties:
+        startAt:
+          type: string
+          format: date-time
+          description: Начало слота.
+        endAt:
+          type: string
+          format: date-time
+          description: Конец слота.
+        available:
+          type: boolean
+          description: Свободен ли слот.
+      description: Слот встречи.

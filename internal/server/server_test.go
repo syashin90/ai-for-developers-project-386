@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/syashin90/ai-for-developers-project-386/internal/api"
+	"github.com/syashin90/ai-for-developers-project-386/internal/booking"
 	"github.com/syashin90/ai-for-developers-project-386/internal/health"
 	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 )
@@ -31,6 +32,10 @@ type fakeEventTypes struct {
 	createErr       error
 	archiveID       string
 	archiveErr      error
+	eventType       api.EventType
+	eventTypeErr    error
+	intervals       []booking.Interval
+	intervalsErr    error
 }
 
 func (f *fakeEventTypes) ListEventTypes(_ context.Context, includeArchived bool) ([]api.EventType, error) {
@@ -63,6 +68,20 @@ func (f *fakeEventTypes) ArchiveEventType(_ context.Context, id string) error {
 	return f.archiveErr
 }
 
+func (f *fakeEventTypes) GetEventType(_ context.Context, _ string) (api.EventType, error) {
+	if f.eventTypeErr != nil {
+		return api.EventType{}, f.eventTypeErr
+	}
+	if f.eventType.Id == "" {
+		return seededEventType(), nil
+	}
+	return f.eventType, nil
+}
+
+func (f *fakeEventTypes) ListConfirmedIntervals(_ context.Context, _, _ time.Time) ([]booking.Interval, error) {
+	return f.intervals, f.intervalsErr
+}
+
 func seededEventType() api.EventType {
 	return api.EventType{
 		Id:          "11111111-1111-4111-8111-111111111111",
@@ -83,6 +102,9 @@ func newTestServer(t *testing.T, eventTypes EventTypeStore) *httptest.Server {
 	app, err := New(health.New(okPinger{}, time.Second), eventTypes)
 	if err != nil {
 		t.Fatalf("create server: %v", err)
+	}
+	app.now = func() time.Time {
+		return time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC)
 	}
 
 	srv := httptest.NewServer(app.Handler())
@@ -122,7 +144,7 @@ func TestAppStartsAndServesPages(t *testing.T) {
 		{path: "/", contentType: "text/html", wantBody: "30-минутный звонок"},
 		{path: "/api/event-types", contentType: "application/json", wantBody: `"title":"30-минутный звонок"`},
 		{path: "/book", contentType: "text/html", wantBody: "Запись на встречу"},
-		{path: "/book/11111111-1111-4111-8111-111111111111", contentType: "text/html", wantBody: "Запись на встречу"},
+		{path: "/book/11111111-1111-4111-8111-111111111111", contentType: "text/html", wantBody: "30-минутный звонок"},
 		{path: "/events", contentType: "text/html", wantBody: "Предстоящие встречи"},
 		{path: "/healthz", contentType: "application/json", wantBody: `"status":"ok"`},
 		{path: "/static/app.css", contentType: "text/css", wantBody: "color-scheme"},
@@ -427,5 +449,112 @@ func TestAdminArchiveEventType(t *testing.T) {
 	}
 	if lister.archiveID != "abc" {
 		t.Fatalf("archive id = %q, want abc", lister.archiveID)
+	}
+}
+
+func TestAvailabilityAPI(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, nil)
+
+	status, body := getPage(t, srv.URL+"/api/event-types/11111111-1111-4111-8111-111111111111/availability")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+
+	var availability api.Availability
+	if err := json.Unmarshal([]byte(body), &availability); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if availability.EventTypeId != "11111111-1111-4111-8111-111111111111" {
+		t.Fatalf("eventTypeId = %q", availability.EventTypeId)
+	}
+	if len(availability.Days) != 14 {
+		t.Fatalf("days = %d, want 14", len(availability.Days))
+	}
+	first := availability.Days[0]
+	if first.Date != "2026-12-03" || first.FreeCount != 18 || len(first.Slots) != 18 {
+		t.Fatalf("first day = %+v", first)
+	}
+	if got := first.Slots[0].StartAt.Format("15:04"); got != "09:00" {
+		t.Fatalf("first slot = %s, want 09:00", got)
+	}
+	if got := first.Slots[17].StartAt.Format("15:04"); got != "17:30" {
+		t.Fatalf("last slot = %s, want 17:30", got)
+	}
+}
+
+func TestAvailabilityAPINotFound(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{eventTypeErr: store.ErrNotFound})
+
+	status, _ := getPage(t, srv.URL+"/api/event-types/missing/availability")
+	if status != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", status, http.StatusNotFound)
+	}
+}
+
+func TestBookPage(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, nil)
+
+	status, body := getPage(t, srv.URL+"/book/11111111-1111-4111-8111-111111111111")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	for _, want := range []string{"30-минутный звонок", "Ближайшие 14 дней", "Слоты на 2026-12-03", "09:00–09:30"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("booking page does not contain %q", want)
+		}
+	}
+}
+
+func TestBookPageSelectsSlot(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, nil)
+
+	status, body := getPage(t, srv.URL+"/book/11111111-1111-4111-8111-111111111111?date=2026-12-03&start=2026-12-03T09%3A00%3A00Z")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	if !strings.Contains(body, "Выбран слот 09:00–09:30") {
+		t.Fatal("selected slot panel should be rendered")
+	}
+	if !strings.Contains(body, "Подтверждение записи появится на следующем этапе") {
+		t.Fatal("confirmation placeholder should be rendered")
+	}
+}
+
+func TestBookPageShowsOccupiedSlot(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{
+		intervals: []booking.Interval{{
+			Start: time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC),
+			End:   time.Date(2026, 12, 3, 9, 30, 0, 0, time.UTC),
+		}},
+	}
+	srv := newTestServer(t, lister)
+
+	status, body := getPage(t, srv.URL+"/book/11111111-1111-4111-8111-111111111111?date=2026-12-03")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	if !strings.Contains(body, "09:00–09:30 · занято") {
+		t.Fatal("occupied slot should be rendered as unavailable")
+	}
+}
+
+func TestBookPageNotFound(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{eventTypeErr: store.ErrNotFound})
+
+	status, _ := getPage(t, srv.URL+"/book/missing")
+	if status != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", status, http.StatusNotFound)
 	}
 }

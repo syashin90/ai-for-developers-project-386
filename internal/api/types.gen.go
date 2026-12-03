@@ -7,6 +7,27 @@ import (
 	"time"
 )
 
+// Availability Доступность типа встречи на 14 дней.
+type Availability struct {
+	// Days Дни окна бронирования.
+	Days []DayAvailability `json:"days"`
+
+	// EventTypeId UUID типа встречи.
+	EventTypeId string `json:"eventTypeId"`
+}
+
+// DayAvailability Доступность на один день.
+type DayAvailability struct {
+	// Date Дата в формате YYYY-MM-DD.
+	Date string `json:"date"`
+
+	// FreeCount Количество свободных слотов.
+	FreeCount int32 `json:"freeCount"`
+
+	// Slots Слоты дня.
+	Slots []Slot `json:"slots"`
+}
+
 // Error Ошибка API.
 type Error struct {
 	Error string `json:"error"`
@@ -43,6 +64,18 @@ type EventTypeCreate struct {
 
 	// Title Название типа встречи.
 	Title string `json:"title"`
+}
+
+// Slot Слот встречи.
+type Slot struct {
+	// Available Свободен ли слот.
+	Available bool `json:"available"`
+
+	// EndAt Конец слота.
+	EndAt time.Time `json:"endAt"`
+
+	// StartAt Начало слота.
+	StartAt time.Time `json:"startAt"`
 }
 
 // EventTypesListParams defines parameters for EventTypesList.

@@ -7,9 +7,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/syashin90/ai-for-developers-project-386/internal/api"
+	"github.com/syashin90/ai-for-developers-project-386/internal/booking"
 )
 
 // ErrNotFound is returned when a requested entity does not exist.
@@ -122,6 +124,71 @@ func (s *Store) ArchiveEventType(ctx context.Context, id string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// GetEventType returns an active event type by id.
+func (s *Store) GetEventType(ctx context.Context, id string) (api.EventType, error) {
+	eventTypeID, err := uuid.Parse(id)
+	if err != nil {
+		return api.EventType{}, ErrNotFound
+	}
+
+	var (
+		storedID    uuid.UUID
+		title       string
+		description string
+		durationMin int32
+		archivedAt  *time.Time
+		createdAt   time.Time
+	)
+	err = s.pool.QueryRow(ctx, `
+		SELECT id, title, description, duration_min, archived_at, created_at
+		FROM event_types
+		WHERE id = $1 AND archived_at IS NULL`, eventTypeID,
+	).Scan(&storedID, &title, &description, &durationMin, &archivedAt, &createdAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return api.EventType{}, ErrNotFound
+	}
+	if err != nil {
+		return api.EventType{}, fmt.Errorf("get event type: %w", err)
+	}
+
+	return api.EventType{
+		Id:          storedID.String(),
+		Title:       title,
+		Description: description,
+		DurationMin: durationMin,
+		ArchivedAt:  utcPtr(archivedAt),
+		CreatedAt:   createdAt.UTC(),
+	}, nil
+}
+
+// ListConfirmedIntervals returns confirmed bookings overlapping [from, to).
+func (s *Store) ListConfirmedIntervals(ctx context.Context, from, to time.Time) ([]booking.Interval, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT start_at, end_at
+		FROM bookings
+		WHERE status = 'confirmed'
+		  AND start_at < $2
+		  AND end_at > $1
+		ORDER BY start_at`, from.UTC(), to.UTC())
+	if err != nil {
+		return nil, fmt.Errorf("query confirmed intervals: %w", err)
+	}
+	defer rows.Close()
+
+	intervals := make([]booking.Interval, 0)
+	for rows.Next() {
+		var start, end time.Time
+		if err := rows.Scan(&start, &end); err != nil {
+			return nil, fmt.Errorf("scan confirmed interval: %w", err)
+		}
+		intervals = append(intervals, booking.Interval{Start: start.UTC(), End: end.UTC()})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate confirmed intervals: %w", err)
+	}
+	return intervals, nil
 }
 
 func utcPtr(t *time.Time) *time.Time {

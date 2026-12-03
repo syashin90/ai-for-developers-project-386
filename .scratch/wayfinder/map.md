@@ -25,6 +25,7 @@
 - [Testing boundaries](issues/05-testing-boundaries.md): unit для слотов/пересечений, API-интеграция к реальному серверу и Postgres, Playwright E2E к реальному серверу, без моков API.
 - [06 Tracer bullet: список типов встреч](issues/06-tracer-bullet-event-types.md): контракт → генерация → store → главная; API и UI покрыты тестами, ручная проверка на реальном Postgres.
 - [07 Создание и архивация типов](issues/07-create-event-type.md): `POST/DELETE`, валидация, `/admin`, архив скрывает тип без удаления истории.
+- [08 Доступность и страница записи](issues/08-availability-and-booking-page.md): 14 дней UTC, сетка 09:00–18:00 с шагом 30 минут, занятые слоты, `/book/{id}`.
 - [13 CI checks gate](issues/13-ci-checks.md): CI с Postgres-сервисом, generate diff, CSS и Go-тесты; branch protection — настройка репозитория.
 - [14 Release-please](issues/14-release-please.md): release PR и changelog из Conventional Commits на `main`.
 

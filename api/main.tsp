@@ -26,6 +26,39 @@ model EventType {
   createdAt: utcDateTime;
 }
 
+@doc("Слот встречи.")
+model Slot {
+  @doc("Начало слота.")
+  startAt: utcDateTime;
+
+  @doc("Конец слота.")
+  endAt: utcDateTime;
+
+  @doc("Свободен ли слот.")
+  available: boolean;
+}
+
+@doc("Доступность на один день.")
+model DayAvailability {
+  @doc("Дата в формате YYYY-MM-DD.")
+  date: string;
+
+  @doc("Количество свободных слотов.")
+  freeCount: int32;
+
+  @doc("Слоты дня.")
+  slots: Slot[];
+}
+
+@doc("Доступность типа встречи на 14 дней.")
+model Availability {
+  @doc("UUID типа встречи.")
+  eventTypeId: string;
+
+  @doc("Дни окна бронирования.")
+  days: DayAvailability[];
+}
+
 @doc("Данные для создания типа встречи.")
 model EventTypeCreate {
   @doc("Название типа встречи.")
@@ -57,4 +90,9 @@ interface EventTypes {
   @delete
   @route("/{id}")
   archive(@path id: string): void | Error;
+
+  @doc("Доступность типа встречи на 14 дней.")
+  @get
+  @route("/{id}/availability")
+  availability(@path id: string): Availability | Error;
 }

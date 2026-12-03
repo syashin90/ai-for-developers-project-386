@@ -145,3 +145,69 @@ func TestCreateAndArchiveEventType(t *testing.T) {
 		t.Fatalf("archive missing id error = %v, want ErrNotFound", err)
 	}
 }
+
+func TestGetEventTypeAndConfirmedIntervals(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `TRUNCATE event_types CASCADE`); err != nil {
+		t.Fatalf("truncate event types: %v", err)
+	}
+
+	s := New(pool)
+	eventType, err := s.CreateEventType(ctx, api.EventTypeCreate{
+		Title:       "30-минутный звонок",
+		DurationMin: 30,
+	})
+	if err != nil {
+		t.Fatalf("create event type: %v", err)
+	}
+
+	eventTypeID := uuid.MustParse(eventType.Id)
+	confirmedID := uuid.New()
+	cancelledID := uuid.New()
+
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO bookings (id, event_type_id, guest_name, guest_email, start_at, end_at, status)
+		VALUES
+			($1, $2, 'Иван', 'ivan@example.com', $3, $4, 'confirmed'),
+			($5, $2, 'Пётр', 'petr@example.com', $6, $7, 'cancelled')`,
+		confirmedID, eventTypeID,
+		time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 3, 10, 30, 0, 0, time.UTC),
+		cancelledID,
+		time.Date(2026, 12, 3, 11, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 3, 11, 30, 0, 0, time.UTC),
+	); err != nil {
+		t.Fatalf("insert bookings: %v", err)
+	}
+
+	got, err := s.GetEventType(ctx, eventType.Id)
+	if err != nil {
+		t.Fatalf("get event type: %v", err)
+	}
+	if got.Title != "30-минутный звонок" || got.DurationMin != 30 {
+		t.Fatalf("unexpected event type: %+v", got)
+	}
+
+	intervals, err := s.ListConfirmedIntervals(ctx,
+		time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC),
+	)
+	if err != nil {
+		t.Fatalf("list intervals: %v", err)
+	}
+	if len(intervals) != 1 {
+		t.Fatalf("intervals = %d, want 1 confirmed", len(intervals))
+	}
+	if intervals[0].Start.Hour() != 10 || intervals[0].End.Minute() != 30 {
+		t.Fatalf("unexpected interval: %+v", intervals[0])
+	}
+
+	if err := s.ArchiveEventType(ctx, eventType.Id); err != nil {
+		t.Fatalf("archive event type: %v", err)
+	}
+	if _, err := s.GetEventType(ctx, eventType.Id); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("archived event type error = %v, want ErrNotFound", err)
+	}
+}

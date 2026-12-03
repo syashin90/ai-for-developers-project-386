@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/syashin90/ai-for-developers-project-386/internal/api"
+	"github.com/syashin90/ai-for-developers-project-386/internal/booking"
 	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 	"github.com/syashin90/ai-for-developers-project-386/web"
 )
@@ -22,6 +24,8 @@ type EventTypeStore interface {
 	ListEventTypes(ctx context.Context, includeArchived bool) ([]api.EventType, error)
 	CreateEventType(ctx context.Context, input api.EventTypeCreate) (api.EventType, error)
 	ArchiveEventType(ctx context.Context, id string) error
+	GetEventType(ctx context.Context, id string) (api.EventType, error)
+	ListConfirmedIntervals(ctx context.Context, from, to time.Time) ([]booking.Interval, error)
 }
 
 // Server wires HTTP routes to handlers and templates.
@@ -30,6 +34,7 @@ type Server struct {
 	health     http.Handler
 	static     http.Handler
 	eventTypes EventTypeStore
+	now        func() time.Time
 }
 
 func New(healthHandler http.Handler, eventTypes EventTypeStore) (*Server, error) {
@@ -48,6 +53,7 @@ func New(healthHandler http.Handler, eventTypes EventTypeStore) (*Server, error)
 		health:     healthHandler,
 		static:     http.FileServer(http.FS(staticFS)),
 		eventTypes: eventTypes,
+		now:        time.Now,
 	}, nil
 }
 
@@ -59,6 +65,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/event-types", s.listEventTypes)
 	mux.HandleFunc("POST /api/event-types", s.createEventType)
 	mux.HandleFunc("DELETE /api/event-types/{id}", s.archiveEventType)
+	mux.HandleFunc("GET /api/event-types/{id}/availability", s.eventTypeAvailability)
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /book", s.book)
 	mux.HandleFunc("GET /book/{eventTypeID}", s.bookType)
@@ -229,15 +236,6 @@ func (s *Server) book(w http.ResponseWriter, _ *http.Request) {
 		"book",
 		"Запись на встречу",
 		"Выберите тип встречи на главной, чтобы открыть календарь и свободные слоты.",
-	)
-}
-
-func (s *Server) bookType(w http.ResponseWriter, _ *http.Request) {
-	s.renderPlaceholder(
-		w,
-		"book",
-		"Запись на встречу",
-		"Выбор даты и свободного слота появится на следующем этапе. Пока можно вернуться на главную.",
 	)
 }
 

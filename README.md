@@ -85,14 +85,34 @@ CI вызывается на каждый push и pull request: [`.github/workfl
 
 ## Деплой
 
-Приложение готово к Render + Neon:
+**Публичная ссылка: TODO — добавьте URL после деплоя.**
+
+### Railway (рекомендуется)
+
+В репозитории есть [`railway.json`](railway.json) (сборка Dockerfile, health `/healthz`) и проектная MCP-конфигурация [`.opencode/opencode.jsonc`](.opencode/opencode.jsonc) с remote-сервером `railway`.
+
+1. В OpenCode откройте `/mcps`, выберите `railway` и войдите через OAuth. Токены в конфиг не добавляются.
+2. Создайте проект и Postgres. Задайте `DATABASE_URL` (connection string Postgres) и `AUTO_MIGRATE=true`.
+3. Задеплойте репозиторий: Railway собирает `Dockerfile`, сам передаёт `PORT`, приложение стартует автоматически.
+4. Проверьте `/healthz` и добавьте публичный URL в этот раздел.
+
+### Render (альтернатива)
 
 1. Создайте Postgres в Neon и скопируйте connection string с `sslmode=require`.
 2. В Render создайте Web Service из репозитория, runtime **Docker**, health check `/healthz`.
 3. Задайте `DATABASE_URL` (Neon) и `AUTO_MIGRATE=true`; `PORT` Render передаёт сам.
-4. После деплоя добавьте публичный URL в этот раздел.
+4. Blueprint — [`render.yaml`](render.yaml).
 
-Blueprint для Render — [`render.yaml`](render.yaml).
+### Запуск без БД
+
+Без `DATABASE_URL` приложение всё равно стартует: главная отвечает `200` в degraded-режиме, `/healthz` — `503`. Для полноценной работы нужен Postgres.
+
+### Хранение данных
+
+- Postgres хранит данные между перезапусками app-контейнера.
+- Docker Compose volume `pgdata` переживает `docker compose down`; `docker compose down -v` удаляет данные.
+- Railway/Neon хранят данные в БД, пока сервис или база не удалены; перезапуск контейнера данные не сбрасывает.
+- Без `DATABASE_URL` приложение не сохраняет данные.
 
 ## Релизы
 

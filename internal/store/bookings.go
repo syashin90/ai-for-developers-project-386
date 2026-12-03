@@ -21,6 +21,9 @@ const bookingLockKey int64 = 42
 // CreateBooking inserts a confirmed booking under a global advisory lock.
 // It returns ErrSlotTaken when another confirmed booking overlaps the slot.
 func (s *Store) CreateBooking(ctx context.Context, input api.BookingCreate) (api.Booking, error) {
+	if err := s.ready(); err != nil {
+		return api.Booking{}, err
+	}
 	eventTypeID, err := uuid.Parse(input.EventTypeId)
 	if err != nil {
 		return api.Booking{}, ErrNotFound
@@ -103,6 +106,9 @@ func (s *Store) CreateBooking(ctx context.Context, input api.BookingCreate) (api
 
 // ListConfirmedIntervals returns confirmed bookings overlapping [from, to).
 func (s *Store) ListConfirmedIntervals(ctx context.Context, from, to time.Time) ([]booking.Interval, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT start_at, end_at
 		FROM bookings
@@ -131,6 +137,9 @@ func (s *Store) ListConfirmedIntervals(ctx context.Context, from, to time.Time) 
 
 // ListUpcomingBookings returns confirmed bookings starting at or after now.
 func (s *Store) ListUpcomingBookings(ctx context.Context, now time.Time) ([]api.Booking, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT b.id, b.event_type_id, et.title, b.guest_name, b.guest_email,
 		       b.comment, b.start_at, b.end_at, b.status, b.created_at
@@ -182,6 +191,9 @@ func (s *Store) ListUpcomingBookings(ctx context.Context, now time.Time) ([]api.
 
 // CancelBooking marks a booking as cancelled. It is idempotent.
 func (s *Store) CancelBooking(ctx context.Context, id string) error {
+	if err := s.ready(); err != nil {
+		return err
+	}
 	bookingID, err := uuid.Parse(id)
 	if err != nil {
 		return ErrNotFound

@@ -31,7 +31,7 @@
 - [11 Browser E2E](issues/11-browser-e2e.md): Playwright на реальном сервере и БД, CI-job с docker-compose и артефактами.
 - [15 Генерируемый клиентский SDK](issues/15-generated-client-sdk.md): TypeSpec/OpenAPI/Go-типы/TS SDK/бандл одной командой; форма бронирования через SDK.
 - [16 Частичное наложение и эксперимент](issues/16-conflict-coverage.md): 60/30 минут → `409`, встык → `201`; тест падал при нарушенном правиле и прошёл после восстановления.
-- **12 Deploy/README/asciinema** — `ready-for-human`: Docker и Render blueprint готовы; публичный URL и запись требуют аккаунтов/человека.
+- **12 Deploy/README/asciinema** — `ready-for-human`: Docker по `PORT` и без БД, Railway/Render конфиги и MCP-шаблон готовы; публичный URL и запись требуют аккаунтов/человека.
 - [13 CI checks gate](issues/13-ci-checks.md): CI с Postgres-сервисом, generate diff, CSS и Go-тесты; branch protection — настройка репозитория.
 - [14 Release-please](issues/14-release-please.md): release PR и changelog из Conventional Commits на `main`.
 

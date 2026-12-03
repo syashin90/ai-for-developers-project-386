@@ -91,6 +91,15 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	}
 
 	eventTypes, err := s.data.ListEventTypes(r.Context(), false)
+	if errors.Is(err, store.ErrUnavailable) {
+		s.render(w, "index.html", map[string]any{
+			"Title":         "Календарь звонков",
+			"Active":        "",
+			"EventTypes":    []api.EventType{},
+			"DBUnavailable": true,
+		})
+		return
+	}
 	if err != nil {
 		slog.Error("list event types for home", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -107,6 +116,10 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listEventTypes(w http.ResponseWriter, r *http.Request) {
 	includeArchived := r.URL.Query().Get("includeArchived") == "true"
 	eventTypes, err := s.data.ListEventTypes(r.Context(), includeArchived)
+	if errors.Is(err, store.ErrUnavailable) {
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
 	if err != nil {
 		slog.Error("list event types", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
@@ -133,6 +146,10 @@ func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
 	}
 
 	eventType, err := s.data.CreateEventType(r.Context(), input)
+	if errors.Is(err, store.ErrUnavailable) {
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
 	if err != nil {
 		slog.Error("create event type", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
@@ -143,6 +160,10 @@ func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) archiveEventType(w http.ResponseWriter, r *http.Request) {
 	err := s.data.ArchiveEventType(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrUnavailable) {
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
@@ -185,6 +206,10 @@ func (s *Server) adminCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, err := s.data.CreateEventType(r.Context(), input); err != nil {
+		if errors.Is(err, store.ErrUnavailable) {
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
 		slog.Error("create event type from admin", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
@@ -194,6 +219,10 @@ func (s *Server) adminCreate(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) adminArchive(w http.ResponseWriter, r *http.Request) {
 	err := s.data.ArchiveEventType(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrUnavailable) {
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -208,6 +237,10 @@ func (s *Server) adminArchive(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) renderAdmin(w http.ResponseWriter, r *http.Request, title, description, duration, message string) {
 	eventTypes, err := s.data.ListEventTypes(r.Context(), true)
+	if errors.Is(err, store.ErrUnavailable) {
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if err != nil {
 		slog.Error("list event types for admin", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)

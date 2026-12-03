@@ -943,3 +943,41 @@ func TestEventsCancelForm(t *testing.T) {
 		t.Fatalf("cancel id = %q, want abc", lister.cancelID)
 	}
 }
+
+type failingPinger struct{}
+
+func (failingPinger) Ping(context.Context) error {
+	return errors.New("database unavailable")
+}
+
+func TestAppStartsWithoutDatabase(t *testing.T) {
+	t.Parallel()
+
+	app, err := New(health.New(failingPinger{}, time.Second), store.New(nil))
+	if err != nil {
+		t.Fatalf("create server: %v", err)
+	}
+	app.now = func() time.Time {
+		return time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC)
+	}
+	srv := httptest.NewServer(app.Handler())
+	t.Cleanup(srv.Close)
+
+	status, body := getPage(t, srv.URL+"/")
+	if status != http.StatusOK {
+		t.Fatalf("home status = %d, want 200", status)
+	}
+	if !strings.Contains(body, "База данных недоступна") {
+		t.Fatal("home should show the degraded mode banner")
+	}
+
+	status, _ = getPage(t, srv.URL+"/api/event-types")
+	if status != http.StatusServiceUnavailable {
+		t.Fatalf("api status = %d, want 503", status)
+	}
+
+	status, _ = getPage(t, srv.URL+"/healthz")
+	if status != http.StatusServiceUnavailable {
+		t.Fatalf("health status = %d, want 503", status)
+	}
+}

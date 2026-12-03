@@ -1,0 +1,14 @@
+{
+  // Railway remote MCP. Authenticate through OAuth in OpenCode:
+  // /mcps -> railway -> sign in. No tokens belong in this file.
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "railway": {
+        "type": "remote",
+        "url": "https://mcp.railway.com",
+        "enabled": true
+      }
+    }
+  }
+}

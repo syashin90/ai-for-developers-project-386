@@ -11,6 +11,10 @@ import (
 
 func (s *Server) listBookings(w http.ResponseWriter, r *http.Request) {
 	bookings, err := s.data.ListUpcomingBookings(r.Context(), s.now().UTC())
+	if errors.Is(err, store.ErrUnavailable) {
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
 	if err != nil {
 		slog.Error("list upcoming bookings", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
@@ -24,6 +28,10 @@ func (s *Server) listBookings(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) cancelBooking(w http.ResponseWriter, r *http.Request) {
 	err := s.data.CancelBooking(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrUnavailable) {
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
@@ -38,6 +46,10 @@ func (s *Server) cancelBooking(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	bookings, err := s.data.ListUpcomingBookings(r.Context(), s.now().UTC())
+	if errors.Is(err, store.ErrUnavailable) {
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if err != nil {
 		slog.Error("list upcoming bookings for page", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -53,6 +65,10 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) eventsCancel(w http.ResponseWriter, r *http.Request) {
 	err := s.data.CancelBooking(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrUnavailable) {
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return

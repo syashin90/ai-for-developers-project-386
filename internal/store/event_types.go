@@ -16,6 +16,16 @@ import (
 // ErrNotFound is returned when a requested entity does not exist.
 var ErrNotFound = errors.New("not found")
 
+// ErrUnavailable is returned when the application runs without a database.
+var ErrUnavailable = errors.New("database unavailable")
+
+func (s *Store) ready() error {
+	if s == nil || s.pool == nil {
+		return ErrUnavailable
+	}
+	return nil
+}
+
 // Store provides persistence for the calendar domain.
 type Store struct {
 	pool *pgxpool.Pool
@@ -28,6 +38,9 @@ func New(pool *pgxpool.Pool) *Store {
 // ListEventTypes returns event types ordered by creation time.
 // Archived types are included only when includeArchived is true.
 func (s *Store) ListEventTypes(ctx context.Context, includeArchived bool) ([]api.EventType, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
 	query := `
 		SELECT id, title, description, duration_min, archived_at, created_at
 		FROM event_types`
@@ -72,6 +85,9 @@ func (s *Store) ListEventTypes(ctx context.Context, includeArchived bool) ([]api
 
 // CreateEventType inserts a new event type and returns the stored record.
 func (s *Store) CreateEventType(ctx context.Context, input api.EventTypeCreate) (api.EventType, error) {
+	if err := s.ready(); err != nil {
+		return api.EventType{}, err
+	}
 	description := ""
 	if input.Description != nil {
 		description = *input.Description
@@ -107,6 +123,9 @@ func (s *Store) CreateEventType(ctx context.Context, input api.EventTypeCreate) 
 
 // ArchiveEventType hides an event type from guests. It is idempotent.
 func (s *Store) ArchiveEventType(ctx context.Context, id string) error {
+	if err := s.ready(); err != nil {
+		return err
+	}
 	eventTypeID, err := uuid.Parse(id)
 	if err != nil {
 		return ErrNotFound
@@ -127,6 +146,9 @@ func (s *Store) ArchiveEventType(ctx context.Context, id string) error {
 
 // GetEventType returns an active event type by id.
 func (s *Store) GetEventType(ctx context.Context, id string) (api.EventType, error) {
+	if err := s.ready(); err != nil {
+		return api.EventType{}, err
+	}
 	eventTypeID, err := uuid.Parse(id)
 	if err != nil {
 		return api.EventType{}, ErrNotFound

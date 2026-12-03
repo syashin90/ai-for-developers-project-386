@@ -45,6 +45,10 @@ type bookingPageData struct {
 
 func (s *Server) eventTypeAvailability(w http.ResponseWriter, r *http.Request) {
 	eventType, days, err := s.buildAvailability(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrUnavailable) {
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
@@ -63,6 +67,10 @@ func (s *Server) eventTypeAvailability(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) bookType(w http.ResponseWriter, r *http.Request) {
 	eventType, days, err := s.buildAvailability(r.Context(), r.PathValue("eventTypeID"))
+	if errors.Is(err, store.ErrUnavailable) {
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -195,6 +203,8 @@ func (s *Server) createBooking(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, errBookingValidation):
 		writeError(w, http.StatusUnprocessableEntity, "validation_failed")
+	case errors.Is(err, store.ErrUnavailable):
+		writeError(w, http.StatusServiceUnavailable, "unavailable")
 	case errors.Is(err, store.ErrNotFound):
 		writeError(w, http.StatusNotFound, "not_found")
 	case errors.Is(err, store.ErrSlotTaken):
@@ -244,6 +254,8 @@ func (s *Server) bookSlotForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, bookingPageURL(eventTypeID, date, "booked=1"), http.StatusSeeOther)
 	case errors.Is(err, store.ErrSlotTaken):
 		redirectBookingError(w, r, eventTypeID, date, "slot_taken")
+	case errors.Is(err, store.ErrUnavailable):
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 	case errors.Is(err, store.ErrNotFound):
 		redirectBookingError(w, r, eventTypeID, date, "not_found")
 	case errors.Is(err, errBookingValidation):

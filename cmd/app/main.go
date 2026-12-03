@@ -10,12 +10,20 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/syashin90/ai-for-developers-project-386/internal/config"
 	"github.com/syashin90/ai-for-developers-project-386/internal/db"
 	"github.com/syashin90/ai-for-developers-project-386/internal/health"
 	"github.com/syashin90/ai-for-developers-project-386/internal/server"
 	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 )
+
+type unavailablePinger struct{}
+
+func (unavailablePinger) Ping(context.Context) error {
+	return errors.New("database unavailable")
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -30,19 +38,35 @@ func run() error {
 
 	cfg := config.Load()
 
+	var (
+		pool *pgxpool.Pool
+		err  error
+	)
 	if cfg.AutoMigrate {
 		if err := db.Migrate(ctx, cfg.DatabaseURL); err != nil {
-			return err
+			slog.Warn("database migration failed; starting without database", "error", err)
+		} else {
+			pool, err = db.Open(ctx, cfg.DatabaseURL)
+			if err != nil {
+				slog.Warn("database unavailable; starting without database", "error", err)
+			}
+		}
+	} else {
+		pool, err = db.Open(ctx, cfg.DatabaseURL)
+		if err != nil {
+			slog.Warn("database unavailable; starting without database", "error", err)
 		}
 	}
-
-	pool, err := db.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return err
+	if pool != nil {
+		defer pool.Close()
 	}
-	defer pool.Close()
 
-	app, err := server.New(health.New(pool, cfg.HealthTimeout), store.New(pool))
+	var pinger health.Pinger = unavailablePinger{}
+	if pool != nil {
+		pinger = pool
+	}
+
+	app, err := server.New(health.New(pinger, cfg.HealthTimeout), store.New(pool))
 	if err != nil {
 		return err
 	}

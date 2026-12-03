@@ -11,16 +11,17 @@
 ## Документация
 
 - [Требования и сценарии](docs/requirements.md) — роли, потоки, обязательные функции, ограничения и требования к генерации клиента.
+- [GLOSSARY.md](GLOSSARY.md) — словарь предметной области.
+- [docs/adr/](docs/adr/) — принятые архитектурные решения.
 - [AGENTS.md](AGENTS.md) — рабочие команды, структура и соглашения для человека и агента.
-- ADR — в `docs/adr/` (появятся по мере реализации).
 
 ## Стек
 
 - **Go 1.22.12**, стандартный `net/http`, `pgx/v5`.
 - **Postgres 16**, миграции [goose](https://github.com/pressly/goose).
-- **Go templates + HTMX + Tailwind** (CDN), без сборки фронтенда.
+- **Go templates + HTMX + Tailwind** — Tailwind компилируется в `web/static/app.css`, Node нужен только для сборки стилей.
 - **Docker / Docker Compose**.
-- **[mise](https://mise.jdx.dev)** — версии инструментов и задачи; версия Go зафиксирована в `mise.toml`.
+- **[mise](https://mise.jdx.dev)** — версии инструментов и задачи; Go и Node зафиксированы в `mise.toml`.
 - Contract-first: TypeSpec → OpenAPI → сгенерированные Go-типы (следующие шаги).
 
 ## Быстрый старт
@@ -33,10 +34,11 @@ docker compose up --build -d
 # http://localhost:8080/healthz
 ```
 
-Локально с [mise](https://mise.jdx.dev) (версия Go зафиксирована в `mise.toml`):
+Локально с [mise](https://mise.jdx.dev) (версии Go и Node зафиксированы в `mise.toml`):
 
 ```bash
 mise install
+mise run setup   # Go- и Node-зависимости
 mise run db      # Postgres в фоне
 mise run run     # http://localhost:8080
 ```
@@ -69,7 +71,8 @@ mise run check   # или make check без mise
 - `go vet`;
 - `staticcheck` (версия зафиксирована);
 - `go test ./...`;
-- сборку бинарника.
+- сборку бинарника;
+- проверку, что скомпилированный CSS не устарел.
 
 CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
@@ -78,6 +81,7 @@ CI вызывается на каждый push и pull request: [`.github/workfl
 ```bash
 mise run test          # только тесты
 mise run lint          # линтеры
+mise run css           # пересобрать Tailwind CSS после правок шаблонов
 make fmt               # форматирование
 make hooks             # pre-commit hook: gofmt + vet
 mise run migrate       # применить миграции вручную
@@ -110,10 +114,12 @@ docs/             требования и ADR
 - [x] Go-сервер с graceful shutdown и `/healthz`;
 - [x] Postgres, goose-миграции, авто-применение;
 - [x] серверный фронтенд (шаблоны + статика) открывается;
+- [x] главная страница ведёт на `/book` и `/events` (заглушки);
+- [x] тесты главной страницы и переходов;
 - [x] дымовой тест запуска;
 - [x] линтеры и `make check`;
 - [x] CI на каждый push;
-- [x] `AGENTS.md`.
+- [x] `AGENTS.md`, `GLOSSARY.md`, ADR.
 
 Дальше: TypeSpec-контракт, типы встреч, слоты, бронирование, админка, E2E, деплой.
 

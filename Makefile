@@ -7,13 +7,30 @@ export GOTOOLCHAIN
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable
 PORT ?= 8080
 
-.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check migrate docker-up docker-down docker-logs hooks clean
+.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check css css-check migrate docker-up docker-down docker-logs hooks clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Download Go dependencies
+setup: ## Download Go and Node dependencies
 	$(GO) mod download
+	npm ci
+
+node_modules/.bin/tailwindcss: package-lock.json package.json
+	npm ci
+
+css: node_modules/.bin/tailwindcss ## Build Tailwind CSS into web/static/app.css
+	npm run css
+
+css-check: node_modules/.bin/tailwindcss ## Fail if compiled CSS is stale
+	@tmp="$$(mktemp)"; \
+	./node_modules/.bin/tailwindcss -c tailwind.config.js -i web/static/input.css -o "$$tmp" --minify >/dev/null 2>&1; \
+	if ! diff -q web/static/app.css "$$tmp" >/dev/null; then \
+		echo "web/static/app.css is stale; run 'make css'"; \
+		rm -f "$$tmp"; \
+		exit 1; \
+	fi; \
+	rm -f "$$tmp"
 
 run: ## Run the app locally (requires Postgres)
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" $(GO) run ./cmd/app
@@ -43,7 +60,7 @@ staticcheck: ## Run staticcheck
 
 lint: fmt-check vet staticcheck ## Run all linters
 
-check: lint test build ## Run all checks (same command as CI)
+check: lint test build css-check ## Run all checks (same command as CI)
 
 migrate: ## Apply database migrations
 	DATABASE_URL="$(DATABASE_URL)" $(GO) run ./cmd/migrate

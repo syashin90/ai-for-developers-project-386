@@ -22,7 +22,7 @@ OpenCode note: `implement-spec` and `setup-matt-pocock-skills` set `metadata.ope
 
 ## Stack
 
-Go **1.22.12** (`mise.toml`, `go.mod`, `Dockerfile`), Postgres 16, `pgx/v5`, goose, Go templates + HTMX + Tailwind (CDN). staticcheck **2024.1.1** is pinned in `Makefile`. Contract-first TypeSpec/OpenAPI comes in a later step; see `docs/requirements.md`.
+Go **1.22.12** (`mise.toml`, `go.mod`, `Dockerfile`), Node **22.23.5** (CSS build only), Postgres 16, `pgx/v5`, goose, Go templates + HTMX + Tailwind. Tailwind is compiled to `web/static/app.css`; Node is not needed at runtime. staticcheck **2024.1.1** is pinned in `Makefile`. Contract-first TypeSpec/OpenAPI comes in a later step; see `docs/requirements.md`.
 
 ## Commands
 
@@ -30,18 +30,19 @@ Preferred, with [mise](https://mise.jdx.dev):
 
 | Command | Purpose |
 |---|---|
-| `mise run setup` | Download dependencies. |
+| `mise run setup` | Download Go and Node dependencies. |
 | `mise run db` | Start local Postgres in the background. |
 | `mise run run` | Run the app on `:8080`. |
 | `mise run test` | Run tests. |
 | `mise run lint` | gofmt check, `go vet`, staticcheck. |
+| `mise run css` | Rebuild `web/static/app.css` after template changes. |
 | `mise run check` | **One command for all checks** (same as CI). |
 | `mise run migrate` | Apply migrations manually. |
 | `mise run hooks` | Install git hooks. |
 
-Without mise, the same actions are Make targets: `make setup`, `make run`, `make test`, `make lint`, `make check`, `make migrate`, `make hooks`.
+Without mise, the same actions are Make targets: `make setup`, `make run`, `make test`, `make lint`, `make css`, `make check`, `make migrate`, `make hooks`.
 
-`mise run check` calls `make check`: gofmt check, `go vet`, staticcheck, `go test ./...`, build. CI (`.github/workflows/ci.yml`) runs `mise run check` on every push and pull request.
+`mise run check` calls `make check`: gofmt check, `go vet`, staticcheck, `go test ./...`, build, and a check that compiled CSS is up to date. CI (`.github/workflows/ci.yml`) runs `mise run check` on every push and pull request.
 
 ## Local run
 
@@ -71,6 +72,7 @@ docs/             requirements and ADRs
 - Time is stored and rendered in UTC; API timestamps are RFC3339 with `Z`.
 - Booking rules are enforced server-side, never only in HTMX/JS.
 - Migrations are append-only once applied.
+- After changing `web/templates/`, run `mise run css` and commit the updated `web/static/app.css`.
 - Generated contract files are never edited by hand.
 - Do not commit secrets; use environment variables.
 - Do not add CI checks outside `mise run check` / `make check`.

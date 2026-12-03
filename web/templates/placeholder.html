@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{.Title}}</title>
+    <meta name="description" content="{{.Message}}">
+    <script src="/static/htmx.min.js" defer></script>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="min-h-full bg-slate-950 text-slate-100 antialiased">
+    <div class="relative flex min-h-screen flex-col overflow-hidden bg-slate-950">
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.16),_transparent_55%)]"></div>
+
+        <div class="relative flex min-h-screen flex-col">
+            {{template "site-header" .}}
+
+            <main class="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+                <span class="inline-flex items-center rounded-full border border-sky-400/20 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-sky-300">
+                    Скоро
+                </span>
+                <h1 class="mt-6 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                    {{.Heading}}
+                </h1>
+                <p class="mt-4 max-w-xl text-base leading-7 text-slate-400">
+                    {{.Message}}
+                </p>
+                <a href="/" class="mt-8 inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-200 shadow-sm transition hover:border-slate-500 hover:text-white">
+                    Вернуться на главную
+                </a>
+            </main>
+
+            {{template "site-footer" .}}
+        </div>
+    </div>
+</body>
+</html>

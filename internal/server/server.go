@@ -40,6 +40,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /healthz", s.health)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.static))
 	mux.HandleFunc("GET /", s.home)
+	mux.HandleFunc("GET /book", s.book)
+	mux.HandleFunc("GET /events", s.events)
 	return mux
 }
 
@@ -49,11 +51,43 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.render(w, "index.html", map[string]any{
+		"Title":  "Календарь звонков",
+		"Active": "",
+	})
+}
+
+func (s *Server) book(w http.ResponseWriter, _ *http.Request) {
+	s.renderPlaceholder(
+		w,
+		"book",
+		"Запись на встречу",
+		"Выбор типа встречи и свободного слота появится на следующем этапе. Пока можно вернуться на главную.",
+	)
+}
+
+func (s *Server) events(w http.ResponseWriter, _ *http.Request) {
+	s.renderPlaceholder(
+		w,
+		"events",
+		"Предстоящие встречи",
+		"Список встреч появится после реализации бронирования. Пока можно вернуться на главную.",
+	)
+}
+
+func (s *Server) renderPlaceholder(w http.ResponseWriter, active, heading, message string) {
+	s.render(w, "placeholder.html", map[string]any{
+		"Title":   heading + " — Календарь звонков",
+		"Heading": heading,
+		"Message": message,
+		"Active":  active,
+	})
+}
+
+func (s *Server) render(w http.ResponseWriter, name string, data map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := s.templates.ExecuteTemplate(w, "index.html", map[string]any{
-		"Title": "Календарь звонков",
-	}); err != nil {
-		slog.Error("render home page", "error", err)
+	if err := s.templates.ExecuteTemplate(w, name, data); err != nil {
+		slog.Error("render page", "template", name, "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
 }

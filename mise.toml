@@ -3,10 +3,19 @@
 
 [tools]
 go = "1.22.12"
+node = "22.23.5"
 
 [tasks.setup]
-description = "Download Go dependencies"
+description = "Download Go and Node dependencies"
 run = "make setup"
+
+[tasks.css]
+description = "Build Tailwind CSS into web/static/app.css"
+run = "make css"
+
+[tasks.css-check]
+description = "Fail if compiled CSS is stale"
+run = "make css-check"
 
 [tasks.run]
 description = "Run the app locally on :8080 (requires Postgres)"

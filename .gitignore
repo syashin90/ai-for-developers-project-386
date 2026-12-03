@@ -1,0 +1,13 @@
+/bin/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+.mise.local.toml
+.mise.*.local.toml
+test-results/
+playwright-report/

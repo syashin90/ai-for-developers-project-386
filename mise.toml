@@ -1,0 +1,37 @@
+# Tool versions and task shortcuts for mise (https://mise.jdx.dev).
+# The Makefile stays the source of truth for what each task actually does.
+
+[tools]
+go = "1.22.12"
+
+[tasks.setup]
+description = "Download Go dependencies"
+run = "make setup"
+
+[tasks.run]
+description = "Run the app locally on :8080 (requires Postgres)"
+run = "make run"
+
+[tasks.test]
+description = "Run Go tests"
+run = "make test"
+
+[tasks.lint]
+description = "Run gofmt check, go vet and staticcheck"
+run = "make lint"
+
+[tasks.check]
+description = "Run all checks (same as CI)"
+run = "make check"
+
+[tasks.migrate]
+description = "Apply database migrations"
+run = "make migrate"
+
+[tasks.db]
+description = "Start local Postgres in the background"
+run = "docker compose up -d db"
+
+[tasks.hooks]
+description = "Install git hooks"
+run = "make hooks"

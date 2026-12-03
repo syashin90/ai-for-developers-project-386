@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru" class="h-full scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{.Title}}</title>
+    <meta name="description" content="Сервис бронирования встреч: владелец создаёт типы встреч, гость выбирает свободный слот.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="min-h-full bg-slate-950 text-slate-100 antialiased">
+    <div class="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.16),_transparent_55%)]"></div>
+
+    <div class="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6">
+        <header class="flex items-center justify-between py-6">
+            <a href="/" class="flex items-center gap-3 text-lg font-semibold tracking-tight">
+                <span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-400/30">
+                    <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true">
+                        <path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                Календарь
+            </a>
+            <span class="rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-xs font-medium text-slate-400">
+                Каркас · шаг 2
+            </span>
+        </header>
+
+        <main class="flex flex-1 flex-col justify-center py-16">
+            <div class="max-w-3xl">
+                <p class="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-sky-400">Сервис бронирования встреч</p>
+                <h1 class="text-4xl font-semibold tracking-tight text-white sm:text-6xl">
+                    Календарь звонков
+                </h1>
+                <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-400">
+                    Один владелец создаёт типы встреч, гости выбирают свободный слот на ближайшие 14 дней.
+                    Всё время — в UTC, пересечения исключены на сервере.
+                </p>
+                <div class="mt-8 flex flex-wrap items-center gap-3">
+                    <a href="/healthz" class="rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
+                        Проверить /healthz
+                    </a>
+                    <span class="rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-3 text-sm text-slate-400">
+                        UI и бронирование — следующие шаги
+                    </span>
+                </div>
+            </div>
+
+            <div class="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Бэкенд</p>
+                    <p class="mt-2 font-semibold text-white">Go 1.22</p>
+                    <p class="mt-1 text-sm text-slate-400">net/http, pgx, graceful shutdown</p>
+                </div>
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500">База</p>
+                    <p class="mt-2 font-semibold text-white">Postgres 16</p>
+                    <p class="mt-1 text-sm text-slate-400">goose-миграции при старте</p>
+                </div>
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Фронтенд</p>
+                    <p class="mt-2 font-semibold text-white">Go templates</p>
+                    <p class="mt-1 text-sm text-slate-400">HTMX + Tailwind, без сборки</p>
+                </div>
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Проверки</p>
+                    <p class="mt-2 font-semibold text-white">make check</p>
+                    <p class="mt-1 text-sm text-slate-400">gofmt, vet, staticcheck, tests</p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="flex flex-col gap-2 border-t border-slate-800 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <span>Учебный проект Хекслета · AI for developers</span>
+            <span>Время хранится и отображается в UTC</span>
+        </footer>
+    </div>
+</body>
+</html>

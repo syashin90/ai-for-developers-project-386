@@ -1,29 +1,125 @@
 # Календарь звонков
 
-
 [![hexlet-check](https://github.com/syashin90/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/syashin90/ai-for-developers-project-386/actions)
+[![CI](https://github.com/syashin90/ai-for-developers-project-386/actions/workflows/ci.yml/badge.svg)](https://github.com/syashin90/ai-for-developers-project-386/actions)
 
-Разработайте совместно с ИИ сервис для бронирования календаря
+Сервис бронирования встреч: один предопределённый владелец создаёт типы встреч, гость без регистрации выбирает свободный слот на ближайшие 14 дней. Время хранится и отображается в UTC.
 
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+## Документация
+
+- [Требования и сценарии](docs/requirements.md) — роли, потоки, обязательные функции, ограничения и требования к генерации клиента.
+- [AGENTS.md](AGENTS.md) — рабочие команды, структура и соглашения для человека и агента.
+- ADR — в `docs/adr/` (появятся по мере реализации).
+
 ## Стек
 
-- Разное
+- **Go 1.22.12**, стандартный `net/http`, `pgx/v5`.
+- **Postgres 16**, миграции [goose](https://github.com/pressly/goose).
+- **Go templates + HTMX + Tailwind** (CDN), без сборки фронтенда.
+- **Docker / Docker Compose**.
+- **[mise](https://mise.jdx.dev)** — версии инструментов и задачи; версия Go зафиксирована в `mise.toml`.
+- Contract-first: TypeSpec → OpenAPI → сгенерированные Go-типы (следующие шаги).
 
-## Установка
+## Быстрый старт
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Всё в Docker:
 
 ```bash
-git clone https://github.com/syashin90/ai-for-developers-project-386.git
-cd ai-for-developers-project-386
+docker compose up --build -d
+# http://localhost:8080
+# http://localhost:8080/healthz
 ```
 
-## Использование
+Локально с [mise](https://mise.jdx.dev) (версия Go зафиксирована в `mise.toml`):
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+mise install
+mise run db      # Postgres в фоне
+mise run run     # http://localhost:8080
+```
+
+Без mise — те же действия через `make`:
+
+```bash
+make setup
+docker compose up -d db
+make run
+```
+
+Остановить:
+
+```bash
+docker compose down
+```
+
+## Проверки
+
+Одна команда — локально и в GitHub Actions:
+
+```bash
+mise run check   # или make check без mise
+```
+
+Она запускает:
+
+- `gofmt`-проверку;
+- `go vet`;
+- `staticcheck` (версия зафиксирована);
+- `go test ./...`;
+- сборку бинарника.
+
+CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+Дополнительные команды:
+
+```bash
+mise run test          # только тесты
+mise run lint          # линтеры
+make fmt               # форматирование
+make hooks             # pre-commit hook: gofmt + vet
+mise run migrate       # применить миграции вручную
+```
+
+## Переменные окружения
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `PORT` | `8080` | HTTP-порт |
+| `DATABASE_URL` | локальный Postgres | Строка подключения |
+| `AUTO_MIGRATE` | `true` | Применять миграции при старте |
+
+## Структура
+
+```text
+cmd/app/          HTTP-приложение
+cmd/migrate/      запуск миграций
+internal/         конфигурация, БД, health, сервер
+migrations/       embedded goose-миграции
+web/templates/    Go-шаблоны
+web/static/       статика
+docs/             требования и ADR
+```
+
+## Статус
+
+Каркас приложения:
+
+- [x] Go-сервер с graceful shutdown и `/healthz`;
+- [x] Postgres, goose-миграции, авто-применение;
+- [x] серверный фронтенд (шаблоны + статика) открывается;
+- [x] дымовой тест запуска;
+- [x] линтеры и `make check`;
+- [x] CI на каждый push;
+- [x] `AGENTS.md`.
+
+Дальше: TypeSpec-контракт, типы встреч, слоты, бронирование, админка, E2E, деплой.
+
+## Демо
+
+Asciinema-запись появится после реализации сценария бронирования.
 
 ---
 

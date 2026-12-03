@@ -1,0 +1,49 @@
+services:
+  app:
+    build: .
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://postgres:postgres@db:5432/calendar?sslmode=disable
+      AUTO_MIGRATE: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: calendar
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d calendar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  test:
+    image: golang:1.22.12-alpine
+    profiles: ["test"]
+    working_dir: /src
+    volumes:
+      - .:/src
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/calendar?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "go mod download && go test ./..."
+
+volumes:
+  pgdata:

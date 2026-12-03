@@ -1,0 +1,10 @@
+.git
+.github
+bin
+node_modules
+docs
+*.md
+test-results
+playwright-report
+.env
+.env.*

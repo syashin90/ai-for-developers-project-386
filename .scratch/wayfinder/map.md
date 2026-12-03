@@ -12,6 +12,8 @@
 - Стек: Go 1.22.12, Postgres 16, TypeSpec → OpenAPI 3.0 → `oapi-codegen`, Go-шаблоны + HTMX, Tailwind собирается в `web/static/app.css`, Docker.
 - Время UTC; рабочие часы 09:00–18:00; шаг стартов 30 минут; окно 14 дней; конфликты запрещены между всеми типами.
 - Этот заход включает исполнение первого tracer-bullet тикета (06), затем остальные implementation-тикеты. Открытые тикеты лежат в `issues/`.
+- Исполнение разбито через `/to-tickets`: тикеты 06–14, статус `ready-for-agent`. 06 — tracer bullet с рабочим результатом; 07 и 08 параллельны после 06; 13 — CI checks, 14 — release-please; 11 и 12 — финальные.
+- Handoff для `/implement-spec`: [spec.md](spec.md) + тикеты `issues/06–14`.
 - Для решений: `grilling` + `domain-modeling`; для исследований — `research`; для UI-проверок — `prototype`.
 
 ## Decisions so far
@@ -24,9 +26,7 @@
 
 ## Not yet specified
 
-- Детали деплоя: аккаунты Render/Neon, секреты, публичный URL, миграции на старте.
-- Точный набор seed-данных и визуальные детали админки/страницы записи сверх референса.
-- Способ запуска E2E в CI: compose-стек против service containers, кэш браузеров, артефакты.
+- Нет открытого тумана: оставшиеся детали зафиксированы в тикетах 06–14.
 
 ## Out of scope
 

@@ -73,6 +73,7 @@ Effort: wayfinder map «Календарь звонков — путь к сда
 - **UI**: серверный рендеринг на Go-шаблонах + HTMX. Страницы: лендинг, запись на тип встречи, предстоящие встречи, админка. Tailwind компилируется в статический CSS; HTMX поставляется локально, без внешнего CDN.
 - **Данные**: Postgres; таблицы типов встреч и встреч; индексы по `status, start_at` и `archived_at`; ограничения длительности, длины полей и `end_at > start_at`.
 - **Деплой**: Docker-образ, Postgres, миграции при старте, health-check, публичный URL.
+- **CI и релизы**: GitHub Actions прогоняет `mise run check` на каждый push и PR, включая API-интеграцию с Postgres и diff генерации. release-please на основной ветке создаёт release PR и changelog из Conventional Commits.
 
 ## Testing Decisions
 
@@ -121,4 +122,5 @@ CI: `mise run check` запускает gofmt, vet, staticcheck, Go-тесты �
 - Карта решений и тикеты: `.scratch/wayfinder/map.md`.
 - Трекер: локальный markdown fallback, потому что `gh` не авторизован; после `gh auth login` спеку и тикеты можно перенести в GitHub Issues.
 - Туман, ещё не превращённый в тикеты: точные аккаунты/секреты Render и Neon, seed-данные, способ запуска E2E в CI.
-- Первый вертикальный срез — тикет `Tracer bullet: список типов встреч`: контракт → генерация Go-типов → store/handler → рендер типов на главной → тесты.
+- Первый вертикальный срез — тикет `Tracer bullet: список типов встреч`: контракт → генерация Go-типов → store/handler → рендер типов на главной → тесты. Он даёт небольшой, но работающий результат на реальном сервере и Postgres.
+- Проверки и релизы вынесены в отдельные тикеты: CI checks gate и release-please.

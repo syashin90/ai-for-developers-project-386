@@ -24,6 +24,7 @@
 - [Contract and UI](issues/04-contract-and-ui.md): TypeSpec — источник истины, OpenAPI 3.0, Go-типы через `oapi-codegen`, без TS SDK; серверный UI на Go-шаблонах + HTMX.
 - [Testing boundaries](issues/05-testing-boundaries.md): unit для слотов/пересечений, API-интеграция к реальному серверу и Postgres, Playwright E2E к реальному серверу, без моков API.
 - [06 Tracer bullet: список типов встреч](issues/06-tracer-bullet-event-types.md): контракт → генерация → store → главная; API и UI покрыты тестами, ручная проверка на реальном Postgres.
+- [07 Создание и архивация типов](issues/07-create-event-type.md): `POST/DELETE`, валидация, `/admin`, архив скрывает тип без удаления истории.
 - [13 CI checks gate](issues/13-ci-checks.md): CI с Postgres-сервисом, generate diff, CSS и Go-тесты; branch protection — настройка репозитория.
 - [14 Release-please](issues/14-release-please.md): release PR и changelog из Conventional Commits на `main`.
 

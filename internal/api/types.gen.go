@@ -33,7 +33,22 @@ type EventType struct {
 	Title string `json:"title"`
 }
 
+// EventTypeCreate Данные для создания типа встречи.
+type EventTypeCreate struct {
+	// Description Описание типа встречи.
+	Description *string `json:"description,omitempty"`
+
+	// DurationMin Длительность встречи в минутах.
+	DurationMin int32 `json:"durationMin"`
+
+	// Title Название типа встречи.
+	Title string `json:"title"`
+}
+
 // EventTypesListParams defines parameters for EventTypesList.
 type EventTypesListParams struct {
 	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
 }
+
+// EventTypesCreateJSONRequestBody defines body for EventTypesCreate for application/json ContentType.
+type EventTypesCreateJSONRequestBody = EventTypeCreate

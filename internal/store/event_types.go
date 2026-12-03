@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -10,6 +11,9 @@ import (
 
 	"github.com/syashin90/ai-for-developers-project-386/internal/api"
 )
+
+// ErrNotFound is returned when a requested entity does not exist.
+var ErrNotFound = errors.New("not found")
 
 // Store provides persistence for the calendar domain.
 type Store struct {
@@ -63,6 +67,61 @@ func (s *Store) ListEventTypes(ctx context.Context, includeArchived bool) ([]api
 		return nil, fmt.Errorf("iterate event types: %w", err)
 	}
 	return items, nil
+}
+
+// CreateEventType inserts a new event type and returns the stored record.
+func (s *Store) CreateEventType(ctx context.Context, input api.EventTypeCreate) (api.EventType, error) {
+	description := ""
+	if input.Description != nil {
+		description = *input.Description
+	}
+
+	var (
+		id          uuid.UUID
+		title       string
+		storedDesc  string
+		durationMin int32
+		archivedAt  *time.Time
+		createdAt   time.Time
+	)
+	err := s.pool.QueryRow(ctx, `
+		INSERT INTO event_types (id, title, description, duration_min)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, title, description, duration_min, archived_at, created_at`,
+		uuid.New(), input.Title, description, input.DurationMin,
+	).Scan(&id, &title, &storedDesc, &durationMin, &archivedAt, &createdAt)
+	if err != nil {
+		return api.EventType{}, fmt.Errorf("insert event type: %w", err)
+	}
+
+	return api.EventType{
+		Id:          id.String(),
+		Title:       title,
+		Description: storedDesc,
+		DurationMin: durationMin,
+		ArchivedAt:  utcPtr(archivedAt),
+		CreatedAt:   createdAt.UTC(),
+	}, nil
+}
+
+// ArchiveEventType hides an event type from guests. It is idempotent.
+func (s *Store) ArchiveEventType(ctx context.Context, id string) error {
+	eventTypeID, err := uuid.Parse(id)
+	if err != nil {
+		return ErrNotFound
+	}
+
+	commandTag, err := s.pool.Exec(ctx, `
+		UPDATE event_types
+		SET archived_at = COALESCE(archived_at, now())
+		WHERE id = $1`, eventTypeID)
+	if err != nil {
+		return fmt.Errorf("archive event type: %w", err)
+	}
+	if commandTag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func utcPtr(t *time.Time) *time.Time {

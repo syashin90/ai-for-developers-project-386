@@ -7,12 +7,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/syashin90/ai-for-developers-project-386/internal/api"
 	"github.com/syashin90/ai-for-developers-project-386/internal/health"
+	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 )
 
 type okPinger struct{}
@@ -25,11 +27,40 @@ type fakeEventTypes struct {
 	items           []api.EventType
 	err             error
 	includeArchived bool
+	created         api.EventTypeCreate
+	createErr       error
+	archiveID       string
+	archiveErr      error
 }
 
 func (f *fakeEventTypes) ListEventTypes(_ context.Context, includeArchived bool) ([]api.EventType, error) {
 	f.includeArchived = includeArchived
 	return f.items, f.err
+}
+
+func (f *fakeEventTypes) CreateEventType(_ context.Context, input api.EventTypeCreate) (api.EventType, error) {
+	f.created = input
+	if f.createErr != nil {
+		return api.EventType{}, f.createErr
+	}
+	description := ""
+	if input.Description != nil {
+		description = *input.Description
+	}
+	item := api.EventType{
+		Id:          "33333333-3333-4333-8333-333333333333",
+		Title:       input.Title,
+		Description: description,
+		DurationMin: input.DurationMin,
+		CreatedAt:   time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC),
+	}
+	f.items = append(f.items, item)
+	return item, nil
+}
+
+func (f *fakeEventTypes) ArchiveEventType(_ context.Context, id string) error {
+	f.archiveID = id
+	return f.archiveErr
 }
 
 func seededEventType() api.EventType {
@@ -42,7 +73,7 @@ func seededEventType() api.EventType {
 	}
 }
 
-func newTestServer(t *testing.T, eventTypes EventTypeLister) *httptest.Server {
+func newTestServer(t *testing.T, eventTypes EventTypeStore) *httptest.Server {
 	t.Helper()
 
 	if eventTypes == nil {
@@ -219,5 +250,182 @@ func TestHomeFailsWhenEventTypesFail(t *testing.T) {
 	status, _ := getPage(t, srv.URL+"/")
 	if status != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", status, http.StatusInternalServerError)
+	}
+}
+
+func TestCreateEventTypeAPI(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{items: []api.EventType{}}
+	srv := newTestServer(t, lister)
+
+	res, err := http.Post(
+		srv.URL+"/api/event-types",
+		"application/json",
+		strings.NewReader(`{"title":"60-минутный звонок","description":"Подробный разбор","durationMin":60}`),
+	)
+	if err != nil {
+		t.Fatalf("POST /api/event-types: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusCreated)
+	}
+
+	var created api.EventType
+	if err := json.NewDecoder(res.Body).Decode(&created); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if created.Title != "60-минутный звонок" || created.DurationMin != 60 {
+		t.Fatalf("unexpected response: %+v", created)
+	}
+	if lister.created.Title != "60-минутный звонок" {
+		t.Fatalf("store received %+v", lister.created)
+	}
+}
+
+func TestCreateEventTypeAPIRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		body   string
+		status int
+	}{
+		{name: "invalid json", body: `{`, status: http.StatusBadRequest},
+		{name: "empty title", body: `{"title":"  ","durationMin":30}`, status: http.StatusUnprocessableEntity},
+		{name: "short duration", body: `{"title":"Звонок","durationMin":1}`, status: http.StatusUnprocessableEntity},
+		{name: "long duration", body: `{"title":"Звонок","durationMin":481}`, status: http.StatusUnprocessableEntity},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			srv := newTestServer(t, &fakeEventTypes{})
+
+			res, err := http.Post(srv.URL+"/api/event-types", "application/json", strings.NewReader(tt.body))
+			if err != nil {
+				t.Fatalf("POST /api/event-types: %v", err)
+			}
+			defer res.Body.Close()
+
+			if res.StatusCode != tt.status {
+				t.Fatalf("status = %d, want %d", res.StatusCode, tt.status)
+			}
+		})
+	}
+}
+
+func TestArchiveEventTypeAPI(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	req, err := http.NewRequest(http.MethodDelete, srv.URL+"/api/event-types/abc", nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("DELETE /api/event-types/abc: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusNoContent)
+	}
+	if lister.archiveID != "abc" {
+		t.Fatalf("archive id = %q, want abc", lister.archiveID)
+	}
+}
+
+func TestArchiveEventTypeAPINotFound(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{archiveErr: store.ErrNotFound}
+	srv := newTestServer(t, lister)
+
+	req, err := http.NewRequest(http.MethodDelete, srv.URL+"/api/event-types/missing", nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("DELETE /api/event-types/missing: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusNotFound)
+	}
+}
+
+func TestAdminPage(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, nil)
+
+	status, body := getPage(t, srv.URL+"/admin")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	if !strings.Contains(body, "Новый тип") || !strings.Contains(body, "30-минутный звонок") {
+		t.Fatal("admin page should show the create form and existing types")
+	}
+}
+
+func TestAdminCreateEventType(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	res, err := client.PostForm(srv.URL+"/admin/event-types", url.Values{
+		"title":       {"45-минутный звонок"},
+		"description": {"Разбор"},
+		"durationMin": {"45"},
+	})
+	if err != nil {
+		t.Fatalf("POST /admin/event-types: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusSeeOther)
+	}
+	if lister.created.Title != "45-минутный звонок" || lister.created.DurationMin != 45 {
+		t.Fatalf("store received %+v", lister.created)
+	}
+}
+
+func TestAdminArchiveEventType(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	res, err := client.PostForm(srv.URL+"/admin/event-types/abc/archive", nil)
+	if err != nil {
+		t.Fatalf("POST archive: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusSeeOther)
+	}
+	if lister.archiveID != "abc" {
+		t.Fatalf("archive id = %q, want abc", lister.archiveID)
 	}
 }

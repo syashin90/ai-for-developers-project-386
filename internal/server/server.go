@@ -3,18 +3,25 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/syashin90/ai-for-developers-project-386/internal/api"
+	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 	"github.com/syashin90/ai-for-developers-project-386/web"
 )
 
-// EventTypeLister is the part of the store used by the HTTP layer.
-type EventTypeLister interface {
+// EventTypeStore is the part of the store used by the HTTP layer.
+type EventTypeStore interface {
 	ListEventTypes(ctx context.Context, includeArchived bool) ([]api.EventType, error)
+	CreateEventType(ctx context.Context, input api.EventTypeCreate) (api.EventType, error)
+	ArchiveEventType(ctx context.Context, id string) error
 }
 
 // Server wires HTTP routes to handlers and templates.
@@ -22,10 +29,10 @@ type Server struct {
 	templates  *template.Template
 	health     http.Handler
 	static     http.Handler
-	eventTypes EventTypeLister
+	eventTypes EventTypeStore
 }
 
-func New(healthHandler http.Handler, eventTypes EventTypeLister) (*Server, error) {
+func New(healthHandler http.Handler, eventTypes EventTypeStore) (*Server, error) {
 	templates, err := template.ParseFS(web.FS, "templates/*.html")
 	if err != nil {
 		return nil, err
@@ -50,10 +57,15 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /healthz", s.health)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.static))
 	mux.HandleFunc("GET /api/event-types", s.listEventTypes)
+	mux.HandleFunc("POST /api/event-types", s.createEventType)
+	mux.HandleFunc("DELETE /api/event-types/{id}", s.archiveEventType)
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /book", s.book)
 	mux.HandleFunc("GET /book/{eventTypeID}", s.bookType)
 	mux.HandleFunc("GET /events", s.events)
+	mux.HandleFunc("GET /admin", s.admin)
+	mux.HandleFunc("POST /admin/event-types", s.adminCreate)
+	mux.HandleFunc("POST /admin/event-types/{id}/archive", s.adminArchive)
 	return mux
 }
 
@@ -89,6 +101,126 @@ func (s *Server) listEventTypes(w http.ResponseWriter, r *http.Request) {
 		eventTypes = []api.EventType{}
 	}
 	writeJSON(w, http.StatusOK, eventTypes)
+}
+
+func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+
+	var input api.EventTypeCreate
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json")
+		return
+	}
+	input.Title = strings.TrimSpace(input.Title)
+	if message := validateEventTypeInput(input); message != "" {
+		writeError(w, http.StatusUnprocessableEntity, "validation_failed")
+		return
+	}
+
+	eventType, err := s.eventTypes.CreateEventType(r.Context(), input)
+	if err != nil {
+		slog.Error("create event type", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	writeJSON(w, http.StatusCreated, eventType)
+}
+
+func (s *Server) archiveEventType(w http.ResponseWriter, r *http.Request) {
+	err := s.eventTypes.ArchiveEventType(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if err != nil {
+		slog.Error("archive event type", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
+	s.renderAdmin(w, r, "", "", "", "")
+}
+
+func (s *Server) adminCreate(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+
+	title := strings.TrimSpace(r.FormValue("title"))
+	description := r.FormValue("description")
+	durationValue := r.FormValue("durationMin")
+	duration, err := strconv.Atoi(durationValue)
+	if err != nil {
+		s.renderAdmin(w, r, title, description, durationValue, "Длительность должна быть числом.")
+		return
+	}
+
+	input := api.EventTypeCreate{
+		Title:       title,
+		Description: &description,
+		DurationMin: int32(duration),
+	}
+	if message := validateEventTypeInput(input); message != "" {
+		s.renderAdmin(w, r, title, description, durationValue, message)
+		return
+	}
+
+	if _, err := s.eventTypes.CreateEventType(r.Context(), input); err != nil {
+		slog.Error("create event type from admin", "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+}
+
+func (s *Server) adminArchive(w http.ResponseWriter, r *http.Request) {
+	err := s.eventTypes.ArchiveEventType(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.Error("archive event type from admin", "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+}
+
+func (s *Server) renderAdmin(w http.ResponseWriter, r *http.Request, title, description, duration, message string) {
+	eventTypes, err := s.eventTypes.ListEventTypes(r.Context(), true)
+	if err != nil {
+		slog.Error("list event types for admin", "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	s.render(w, "admin.html", map[string]any{
+		"Title":           "Админка — Календарь звонков",
+		"Active":          "",
+		"EventTypes":      eventTypes,
+		"FormTitle":       title,
+		"FormDescription": description,
+		"FormDuration":    duration,
+		"Error":           message,
+	})
+}
+
+func validateEventTypeInput(input api.EventTypeCreate) string {
+	if n := utf8.RuneCountInString(input.Title); n < 1 || n > 120 {
+		return "Название должно быть от 1 до 120 символов."
+	}
+	if input.Description != nil && utf8.RuneCountInString(*input.Description) > 2000 {
+		return "Описание не должно превышать 2000 символов."
+	}
+	if input.DurationMin < 5 || input.DurationMin > 480 {
+		return "Длительность должна быть от 5 до 480 минут."
+	}
+	return ""
 }
 
 func (s *Server) book(w http.ResponseWriter, _ *http.Request) {

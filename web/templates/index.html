@@ -56,9 +56,12 @@
             </main>
 
             <section class="mx-auto w-full max-w-6xl px-6 pb-20">
-                <div class="max-w-2xl">
-                    <h2 class="text-2xl font-semibold tracking-tight text-white">Доступные встречи</h2>
-                    <p class="mt-2 text-sm text-slate-400">Выберите тип встречи, чтобы открыть календарь и свободные слоты.</p>
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div class="max-w-2xl">
+                        <h2 class="text-2xl font-semibold tracking-tight text-white">Доступные встречи</h2>
+                        <p class="mt-2 text-sm text-slate-400">Выберите тип встречи, чтобы открыть календарь и свободные слоты.</p>
+                    </div>
+                    <a href="/admin" class="text-sm font-medium text-sky-300 transition hover:text-sky-200">Управлять типами →</a>
                 </div>
 
                 {{if .EventTypes}}

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/syashin90/ai-for-developers-project-386/internal/api"
 	"github.com/syashin90/ai-for-developers-project-386/internal/db"
 )
 
@@ -79,5 +81,67 @@ func TestListEventTypes(t *testing.T) {
 	}
 	if len(all) != 2 {
 		t.Fatalf("all event types = %d, want 2", len(all))
+	}
+}
+
+func TestCreateAndArchiveEventType(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `TRUNCATE event_types CASCADE`); err != nil {
+		t.Fatalf("truncate event types: %v", err)
+	}
+
+	description := "Подробный разбор"
+	s := New(pool)
+
+	created, err := s.CreateEventType(ctx, api.EventTypeCreate{
+		Title:       "45-минутный звонок",
+		Description: &description,
+		DurationMin: 45,
+	})
+	if err != nil {
+		t.Fatalf("create event type: %v", err)
+	}
+	if created.Id == "" || created.Title != "45-минутный звонок" || created.DurationMin != 45 {
+		t.Fatalf("unexpected created event type: %+v", created)
+	}
+	if created.CreatedAt.Location() != time.UTC {
+		t.Fatalf("createdAt location = %v, want UTC", created.CreatedAt.Location())
+	}
+
+	active, err := s.ListEventTypes(ctx, false)
+	if err != nil {
+		t.Fatalf("list active event types: %v", err)
+	}
+	if len(active) != 1 {
+		t.Fatalf("active event types = %d, want 1", len(active))
+	}
+
+	if err := s.ArchiveEventType(ctx, created.Id); err != nil {
+		t.Fatalf("archive event type: %v", err)
+	}
+
+	active, err = s.ListEventTypes(ctx, false)
+	if err != nil {
+		t.Fatalf("list active event types after archive: %v", err)
+	}
+	if len(active) != 0 {
+		t.Fatalf("active event types after archive = %d, want 0", len(active))
+	}
+
+	all, err := s.ListEventTypes(ctx, true)
+	if err != nil {
+		t.Fatalf("list all event types: %v", err)
+	}
+	if len(all) != 1 || all[0].ArchivedAt == nil {
+		t.Fatalf("all event types after archive = %+v, want one archived", all)
+	}
+
+	if err := s.ArchiveEventType(ctx, created.Id); err != nil {
+		t.Fatalf("second archive should be idempotent: %v", err)
+	}
+	if err := s.ArchiveEventType(ctx, "missing"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("archive missing id error = %v, want ErrNotFound", err)
 	}
 }

@@ -1,0 +1,9 @@
+output-dir: "{project-root}"
+
+emit:
+  - "@typespec/openapi3"
+
+options:
+  "@typespec/openapi3":
+    emitter-output-dir: "{project-root}"
+    output-file: "openapi.yaml"

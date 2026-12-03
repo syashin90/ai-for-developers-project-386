@@ -4,10 +4,11 @@ APP := calendar
 GO ?= go
 GOTOOLCHAIN ?= go1.22.12
 export GOTOOLCHAIN
+OAPI_CODEGEN_VERSION ?= v2.4.1
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable
 PORT ?= 8080
 
-.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check css css-check migrate docker-up docker-down docker-logs hooks clean
+.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check css css-check generate generate-check seed migrate docker-up docker-down docker-logs hooks clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -17,6 +18,9 @@ setup: ## Download Go and Node dependencies
 	npm ci
 
 node_modules/.bin/tailwindcss: package-lock.json package.json
+	npm ci
+
+node_modules/.bin/tsp: package-lock.json package.json
 	npm ci
 
 css: node_modules/.bin/tailwindcss ## Build Tailwind CSS into web/static/app.css
@@ -31,6 +35,20 @@ css-check: node_modules/.bin/tailwindcss ## Fail if compiled CSS is stale
 		exit 1; \
 	fi; \
 	rm -f "$$tmp"
+
+generate: node_modules/.bin/tsp ## Generate OpenAPI and Go types from TypeSpec
+	./node_modules/.bin/tsp compile api
+	$(GO) run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$(OAPI_CODEGEN_VERSION) -config oapi-codegen.yaml api/openapi.yaml
+
+generate-check: generate ## Fail if generated contract files are stale
+	@if ! git diff --quiet -- api/openapi.yaml internal/api/types.gen.go; then \
+		echo "generated contract is stale; run 'make generate' and commit"; \
+		git diff --stat -- api/openapi.yaml internal/api/types.gen.go; \
+		exit 1; \
+	fi
+
+seed: ## Seed demo event types
+	DATABASE_URL="$(DATABASE_URL)" $(GO) run ./cmd/seed
 
 run: ## Run the app locally (requires Postgres)
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" $(GO) run ./cmd/app
@@ -60,7 +78,7 @@ staticcheck: ## Run staticcheck
 
 lint: fmt-check vet staticcheck ## Run all linters
 
-check: lint test build css-check ## Run all checks (same command as CI)
+check: lint test build css-check generate-check ## Run all checks (same command as CI)
 
 migrate: ## Apply database migrations
 	DATABASE_URL="$(DATABASE_URL)" $(GO) run ./cmd/migrate

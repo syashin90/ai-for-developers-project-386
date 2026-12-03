@@ -17,6 +17,18 @@ run = "make css"
 description = "Fail if compiled CSS is stale"
 run = "make css-check"
 
+[tasks.generate]
+description = "Generate OpenAPI and Go types from TypeSpec"
+run = "make generate"
+
+[tasks.generate-check]
+description = "Fail if generated contract files are stale"
+run = "make generate-check"
+
+[tasks.seed]
+description = "Seed demo event types"
+run = "make seed"
+
 [tasks.run]
 description = "Run the app locally on :8080 (requires Postgres)"
 run = "make run"

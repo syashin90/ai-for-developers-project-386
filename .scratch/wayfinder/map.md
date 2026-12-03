@@ -23,6 +23,7 @@
 - [Conflict strategy](issues/03-conflict-strategy.md): транзакция + глобальный `pg_advisory_xact_lock`, проверка только по `confirmed`, встык разрешено, второй конкурентный запрос — `409`.
 - [Contract and UI](issues/04-contract-and-ui.md): TypeSpec — источник истины, OpenAPI 3.0, Go-типы через `oapi-codegen`, без TS SDK; серверный UI на Go-шаблонах + HTMX.
 - [Testing boundaries](issues/05-testing-boundaries.md): unit для слотов/пересечений, API-интеграция к реальному серверу и Postgres, Playwright E2E к реальному серверу, без моков API.
+- [06 Tracer bullet: список типов встреч](issues/06-tracer-bullet-event-types.md): контракт → генерация → store → главная; API и UI покрыты тестами, ручная проверка на реальном Postgres.
 
 ## Not yet specified
 

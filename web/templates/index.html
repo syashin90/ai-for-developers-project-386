@@ -55,6 +55,36 @@
                 </aside>
             </main>
 
+            <section class="mx-auto w-full max-w-6xl px-6 pb-20">
+                <div class="max-w-2xl">
+                    <h2 class="text-2xl font-semibold tracking-tight text-white">Доступные встречи</h2>
+                    <p class="mt-2 text-sm text-slate-400">Выберите тип встречи, чтобы открыть календарь и свободные слоты.</p>
+                </div>
+
+                {{if .EventTypes}}
+                <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {{range .EventTypes}}
+                    <a href="/book/{{.Id}}" class="group rounded-2xl border border-slate-800 bg-slate-900/50 p-6 transition hover:border-sky-400/40 hover:bg-slate-900">
+                        <div class="flex items-start justify-between gap-4">
+                            <h3 class="text-lg font-semibold text-white">{{.Title}}</h3>
+                            <span class="shrink-0 rounded-full border border-slate-700 px-2.5 py-1 text-xs text-slate-400">{{.DurationMin}} мин</span>
+                        </div>
+                        {{if .Description}}
+                        <p class="mt-3 text-sm leading-6 text-slate-400">{{.Description}}</p>
+                        {{end}}
+                        <span class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-sky-300 group-hover:text-sky-200">
+                            Выбрать слот <span aria-hidden="true">→</span>
+                        </span>
+                    </a>
+                    {{end}}
+                </div>
+                {{else}}
+                <div class="mt-6 rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center text-sm text-slate-400">
+                    Пока нет доступных типов встреч.
+                </div>
+                {{end}}
+            </section>
+
             {{template "site-footer" .}}
         </div>
     </div>

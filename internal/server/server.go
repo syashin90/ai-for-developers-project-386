@@ -1,22 +1,31 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
 
+	"github.com/syashin90/ai-for-developers-project-386/internal/api"
 	"github.com/syashin90/ai-for-developers-project-386/web"
 )
 
-// Server wires HTTP routes to handlers and templates.
-type Server struct {
-	templates *template.Template
-	health    http.Handler
-	static    http.Handler
+// EventTypeLister is the part of the store used by the HTTP layer.
+type EventTypeLister interface {
+	ListEventTypes(ctx context.Context, includeArchived bool) ([]api.EventType, error)
 }
 
-func New(healthHandler http.Handler) (*Server, error) {
+// Server wires HTTP routes to handlers and templates.
+type Server struct {
+	templates  *template.Template
+	health     http.Handler
+	static     http.Handler
+	eventTypes EventTypeLister
+}
+
+func New(healthHandler http.Handler, eventTypes EventTypeLister) (*Server, error) {
 	templates, err := template.ParseFS(web.FS, "templates/*.html")
 	if err != nil {
 		return nil, err
@@ -28,9 +37,10 @@ func New(healthHandler http.Handler) (*Server, error) {
 	}
 
 	return &Server{
-		templates: templates,
-		health:    healthHandler,
-		static:    http.FileServer(http.FS(staticFS)),
+		templates:  templates,
+		health:     healthHandler,
+		static:     http.FileServer(http.FS(staticFS)),
+		eventTypes: eventTypes,
 	}, nil
 }
 
@@ -39,8 +49,10 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", s.health)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.static))
+	mux.HandleFunc("GET /api/event-types", s.listEventTypes)
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /book", s.book)
+	mux.HandleFunc("GET /book/{eventTypeID}", s.bookType)
 	mux.HandleFunc("GET /events", s.events)
 	return mux
 }
@@ -51,10 +63,32 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	eventTypes, err := s.eventTypes.ListEventTypes(r.Context(), false)
+	if err != nil {
+		slog.Error("list event types for home", "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	s.render(w, "index.html", map[string]any{
-		"Title":  "Календарь звонков",
-		"Active": "",
+		"Title":      "Календарь звонков",
+		"Active":     "",
+		"EventTypes": eventTypes,
 	})
+}
+
+func (s *Server) listEventTypes(w http.ResponseWriter, r *http.Request) {
+	includeArchived := r.URL.Query().Get("includeArchived") == "true"
+	eventTypes, err := s.eventTypes.ListEventTypes(r.Context(), includeArchived)
+	if err != nil {
+		slog.Error("list event types", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	if eventTypes == nil {
+		eventTypes = []api.EventType{}
+	}
+	writeJSON(w, http.StatusOK, eventTypes)
 }
 
 func (s *Server) book(w http.ResponseWriter, _ *http.Request) {
@@ -62,7 +96,16 @@ func (s *Server) book(w http.ResponseWriter, _ *http.Request) {
 		w,
 		"book",
 		"Запись на встречу",
-		"Выбор типа встречи и свободного слота появится на следующем этапе. Пока можно вернуться на главную.",
+		"Выберите тип встречи на главной, чтобы открыть календарь и свободные слоты.",
+	)
+}
+
+func (s *Server) bookType(w http.ResponseWriter, _ *http.Request) {
+	s.renderPlaceholder(
+		w,
+		"book",
+		"Запись на встречу",
+		"Выбор даты и свободного слота появится на следующем этапе. Пока можно вернуться на главную.",
 	)
 }
 
@@ -90,4 +133,16 @@ func (s *Server) render(w http.ResponseWriter, name string, data map[string]any)
 		slog.Error("render page", "template", name, "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		slog.Error("write json", "error", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, api.Error{Error: code})
 }

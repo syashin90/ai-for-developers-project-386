@@ -24,7 +24,7 @@
 - **Go templates + HTMX + Tailwind** — Tailwind компилируется в `web/static/app.css`, Node нужен только для сборки стилей.
 - **Docker / Docker Compose**.
 - **[mise](https://mise.jdx.dev)** — версии инструментов и задачи; Go и Node зафиксированы в `mise.toml`.
-- Contract-first: TypeSpec → OpenAPI → сгенерированные Go-типы (следующие шаги).
+- Contract-first: TypeSpec → OpenAPI 3.0 → сгенерированные Go-типы.
 
 ## Быстрый старт
 
@@ -42,6 +42,7 @@ docker compose up --build -d
 mise install
 mise run setup   # Go- и Node-зависимости
 mise run db      # Postgres в фоне
+mise run seed    # демо-тип встречи
 mise run run     # http://localhost:8080
 ```
 
@@ -84,6 +85,8 @@ CI вызывается на каждый push и pull request: [`.github/workfl
 mise run test          # только тесты
 mise run lint          # линтеры
 mise run css           # пересобрать Tailwind CSS после правок шаблонов
+mise run generate      # пересобрать OpenAPI и Go-типы из TypeSpec
+mise run seed          # демо-типы встреч
 make fmt               # форматирование
 make hooks             # pre-commit hook: gofmt + vet
 mise run migrate       # применить миграции вручную

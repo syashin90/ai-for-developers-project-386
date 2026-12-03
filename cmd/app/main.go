@@ -14,6 +14,7 @@ import (
 	"github.com/syashin90/ai-for-developers-project-386/internal/db"
 	"github.com/syashin90/ai-for-developers-project-386/internal/health"
 	"github.com/syashin90/ai-for-developers-project-386/internal/server"
+	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 )
 
 func main() {
@@ -41,7 +42,7 @@ func run() error {
 	}
 	defer pool.Close()
 
-	app, err := server.New(health.New(pool, cfg.HealthTimeout))
+	app, err := server.New(health.New(pool, cfg.HealthTimeout), store.New(pool))
 	if err != nil {
 		return err
 	}

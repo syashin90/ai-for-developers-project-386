@@ -1,0 +1,71 @@
+openapi: 3.0.0
+info:
+  title: Calendar API
+  version: 0.0.0
+tags: []
+paths:
+  /api/event-types:
+    get:
+      operationId: EventTypes_list
+      description: Список типов встреч. По умолчанию только активные.
+      parameters:
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/EventType'
+                  - $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+      description: Ошибка API.
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - durationMin
+        - archivedAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: UUID типа встречи.
+        title:
+          type: string
+          description: Название типа встречи.
+        description:
+          type: string
+          description: Описание типа встречи.
+        durationMin:
+          type: integer
+          format: int32
+          description: Длительность встречи в минутах.
+        archivedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Момент архивации; null для активного типа.
+        createdAt:
+          type: string
+          format: date-time
+          description: Момент создания типа.
+      description: Тип встречи, который создаёт владелец.

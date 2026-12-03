@@ -8,7 +8,7 @@ OAPI_CODEGEN_VERSION ?= v2.4.1
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable
 PORT ?= 8080
 
-.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check css css-check generate generate-check seed e2e migrate docker-up docker-down docker-logs hooks clean
+.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check verify css css-check generate generate-check seed e2e migrate docker-up docker-down docker-logs hooks clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -92,7 +92,23 @@ staticcheck: ## Run staticcheck
 
 lint: fmt-check vet staticcheck ## Run all linters
 
-check: lint test build css-check generate-check ## Run all checks (same command as CI)
+check: lint test build css-check generate-check ## Run all checks except browser E2E
+
+verify: ## Run all checks plus browser E2E (requires Docker)
+	@set -e; \
+	docker compose up -d db; \
+	trap 'docker compose down' EXIT; \
+	for i in $$(seq 1 60); do \
+		docker compose exec -T db pg_isready -U postgres -d calendar >/dev/null 2>&1 && break; \
+		sleep 1; \
+	done; \
+	TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable" $(MAKE) check; \
+	docker compose up -d --build app; \
+	for i in $$(seq 1 60); do \
+		curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && break; \
+		sleep 1; \
+	done; \
+	$(MAKE) e2e
 
 migrate: ## Apply database migrations
 	DATABASE_URL="$(DATABASE_URL)" $(GO) run ./cmd/migrate

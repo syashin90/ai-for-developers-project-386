@@ -65,20 +65,23 @@ docker compose down
 Одна команда — локально и в GitHub Actions:
 
 ```bash
-mise run check   # или make check без mise
+mise run verify   # или make verify без mise
 ```
 
 Она запускает:
 
 - `gofmt`-проверку;
 - `go vet`;
-- `staticcheck` (версия зафиксирована);
-- `go test ./...`;
+- `staticcheck`;
+- `go test ./...` с реальным Postgres;
 - сборку бинарника;
-- проверку, что скомпилированный CSS не устарел;
-- проверку, что TypeSpec/OpenAPI/Go-типы/TS SDK/бандл не разошлись.
+- проверку актуальности CSS;
+- проверку, что TypeSpec/OpenAPI/Go-типы/TS SDK/бандл не разошлись;
+- Playwright E2E на docker-compose с реальным сервером и БД.
 
-CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). В CI поднимается Postgres, поэтому интеграционные тесты идут с реальной БД; отдельный job запускает Playwright E2E на docker-compose.
+Быстрый вариант без браузера — `mise run check`.
+
+CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), использует ту же команду `make verify`.
 
 ## Деплой
 
@@ -104,6 +107,7 @@ mise run css           # пересобрать Tailwind CSS после прав
 mise run generate      # пересобрать OpenAPI и Go-типы из TypeSpec
 mise run seed          # демо-типы встреч
 mise run e2e           # Playwright E2E (нужен запущенный сервер)
+mise run verify        # все проверки + E2E (Docker)
 make fmt               # форматирование
 make hooks             # pre-commit hook: gofmt + vet
 mise run migrate       # применить миграции вручную

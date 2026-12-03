@@ -46,8 +46,12 @@ description = "Run gofmt check, go vet and staticcheck"
 run = "make lint"
 
 [tasks.check]
-description = "Run all checks (same as CI)"
+description = "Run all checks except browser E2E"
 run = "make check"
+
+[tasks.verify]
+description = "Run all checks including browser E2E"
+run = "make verify"
 
 [tasks.migrate]
 description = "Apply database migrations"

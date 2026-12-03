@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: calendar
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false

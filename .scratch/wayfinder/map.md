@@ -29,6 +29,7 @@
 - [09 Создание встречи и конфликты](issues/09-create-booking.md): `POST /api/bookings`, advisory lock, `409` при занятом слоте, `422` при невалидных данных.
 - [10 Предстоящие встречи и отмена](issues/10-events-and-cancel.md): `GET /api/bookings`, `DELETE` отмены, `/events`, освобождение слота.
 - [11 Browser E2E](issues/11-browser-e2e.md): Playwright на реальном сервере и БД, CI-job с docker-compose и артефактами.
+- **12 Deploy/README/asciinema** — `ready-for-human`: Docker и Render blueprint готовы; публичный URL и запись требуют аккаунтов/человека.
 - [13 CI checks gate](issues/13-ci-checks.md): CI с Postgres-сервисом, generate diff, CSS и Go-тесты; branch protection — настройка репозитория.
 - [14 Release-please](issues/14-release-please.md): release PR и changelog из Conventional Commits на `main`.
 

@@ -79,6 +79,17 @@ mise run check   # или make check без mise
 
 CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). В CI поднимается Postgres, поэтому интеграционные тесты идут с реальной БД.
 
+## Деплой
+
+Приложение готово к Render + Neon:
+
+1. Создайте Postgres в Neon и скопируйте connection string с `sslmode=require`.
+2. В Render создайте Web Service из репозитория, runtime **Docker**, health check `/healthz`.
+3. Задайте `DATABASE_URL` (Neon) и `AUTO_MIGRATE=true`; `PORT` Render передаёт сам.
+4. После деплоя добавьте публичный URL в этот раздел.
+
+Blueprint для Render — [`render.yaml`](render.yaml).
+
 ## Релизы
 
 Релизы ведёт `release-please` при пуше в `main`: собирает changelog и версию из Conventional Commits. Workflow — [`.github/workflows/release-please.yml`](.github/workflows/release-please.yml).
@@ -110,32 +121,36 @@ mise run migrate       # применить миграции вручную
 ```text
 cmd/app/          HTTP-приложение
 cmd/migrate/      запуск миграций
+cmd/seed/         демо-данные
+api/              TypeSpec-контракт и OpenAPI
+internal/api/     сгенерированные Go-типы
+internal/booking/ слоты, валидация, пересечения
+internal/store/   запросы к Postgres
 internal/         конфигурация, БД, health, сервер
 migrations/       embedded goose-миграции
 web/templates/    Go-шаблоны
 web/static/       статика
-docs/             требования и ADR
+e2e/              Playwright-сценарий
+docs/             требования, спецификация, ADR
 ```
 
 ## Статус
 
-Каркас приложения:
-
 - [x] Go-сервер с graceful shutdown и `/healthz`;
 - [x] Postgres, goose-миграции, авто-применение;
-- [x] серверный фронтенд (шаблоны + статика) открывается;
-- [x] главная страница ведёт на `/book` и `/events` (заглушки);
-- [x] тесты главной страницы и переходов;
-- [x] дымовой тест запуска;
-- [x] линтеры и `make check`;
-- [x] CI на каждый push;
-- [x] `AGENTS.md`, `GLOSSARY.md`, ADR.
-
-Дальше: TypeSpec-контракт, типы встреч, слоты, бронирование, админка, E2E, деплой.
+- [x] TypeSpec → OpenAPI 3.0 → Go-типы;
+- [x] типы встреч: создание, список, архивация, `/admin`;
+- [x] доступность на 14 дней и `/book/{id}`;
+- [x] создание встречи с защитой от конфликтов и конкурентных запросов;
+- [x] `/events` и отмена встречи;
+- [x] unit, API-интеграционные и Playwright E2E тесты;
+- [x] `mise run check`, CI с Postgres и E2E, release-please;
+- [ ] публичный деплой Render + Neon — нужны аккаунты/секреты;
+- [ ] asciinema-запись — после записи демо.
 
 ## Демо
 
-Asciinema-запись появится после реализации сценария бронирования.
+Запись появится в `docs/demo.cast`; смотреть через `asciinema play docs/demo.cast`.
 
 ---
 

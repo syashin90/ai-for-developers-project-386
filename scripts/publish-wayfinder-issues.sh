@@ -13,7 +13,7 @@ gh label create "ready-for-human" --color "FBCA04" --description "Needs a human"
 
 find_issue() {
   local title="$1"
-  gh issue list --state all --search "$title in:title" --json number,title --jq '.[] | "\(.number)\t\(.title)"' |
+  gh issue list --state all --limit 200 --json number,title --template '{{range .}}{{.number}}{{"\t"}}{{.title}}{{"\n"}}{{end}}' |
     awk -F '\t' -v t="$title" '$2 == t { print $1; exit }'
 }
 
@@ -36,6 +36,7 @@ create_issue() {
 
 decision_links="$(mktemp)"
 ticket_links="$(mktemp)"
+declare -A gh_by_local=()
 trap 'rm -f "$decision_links" "$ticket_links"' EXIT
 
 for file in "$ROOT"/issues/*.md; do
@@ -47,18 +48,60 @@ for file in "$ROOT"/issues/*.md; do
 
   if [ "$number" -le 5 ]; then
     issue_number="$(create_issue "$title" "$tmp" "wayfinder:grilling")"
-    gh issue close "$issue_number" --reason completed >/dev/null 2>&1 || true
+    gh_by_local[$number]="$issue_number"
     printf -- '- #%s %s\n' "$issue_number" "$title" >> "$decision_links"
   else
     extra_label="ready-for-agent"
-    if grep -q '^Status: ready-for-human' "$file"; then
+    if grep -qE '^\*\*Status:\*\* ready-for-human|^Status: ready-for-human' "$file"; then
       extra_label="ready-for-human"
     fi
     issue_number="$(create_issue "$title" "$tmp" "wayfinder:task" "$extra_label")"
+    gh_by_local[$number]="$issue_number"
     printf -- '- #%s %s\n' "$issue_number" "$title" >> "$ticket_links"
   fi
 
   rm -f "$tmp"
+done
+
+
+for file in "$ROOT"/issues/*.md; do
+  name="$(basename "$file")"
+  number="${name%%-*}"
+  issue_number="${gh_by_local[$number]:-}"
+  if [ -z "$issue_number" ]; then
+    continue
+  fi
+
+  raw_deps="$(grep -E '^\*\*Blocked by:\*\*|^Blocked by:' "$file" | head -1 | sed 's/.*: //' || true)"
+  dep_numbers="$(printf '%s' "$raw_deps" | grep -oE '[0-9]{2}' || true)"
+  dep_links=""
+  for dep in $dep_numbers; do
+    if [ -n "${gh_by_local[$dep]:-}" ]; then
+      dep_links+="#${gh_by_local[$dep]}, "
+    fi
+  done
+  dep_links="${dep_links%, }"
+
+  tmp="$(mktemp)"
+  sed 's/^Spec: .*/Spec: #'"$SPEC_NUMBER"'/' "$file" > "$tmp"
+  {
+    printf '\n## GitHub dependencies\n\n'
+    if [ -n "$dep_links" ]; then
+      printf 'Blocked by: %s\n' "$dep_links"
+    else
+      printf 'None (can start immediately).\n'
+    fi
+  } >> "$tmp"
+  gh issue edit "$issue_number" --body-file "$tmp" >/dev/null
+  rm -f "$tmp"
+
+  if grep -qE '^\*\*Status:\*\* resolved|^Status: resolved' "$file"; then
+    gh issue close "$issue_number" --reason completed >/dev/null 2>&1 || true
+  elif grep -qE '^\*\*Status:\*\* ready-for-human|^Status: ready-for-human' "$file"; then
+    gh issue edit "$issue_number" --add-label "ready-for-human" --remove-label "ready-for-agent" >/dev/null 2>&1 || true
+  else
+    gh issue edit "$issue_number" --add-label "ready-for-agent" --remove-label "ready-for-human" >/dev/null 2>&1 || true
+  fi
 done
 
 map_body="$(mktemp)"

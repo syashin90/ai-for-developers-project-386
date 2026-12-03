@@ -4,6 +4,20 @@
 
 «Календарь звонков» — Hexlet educational project: a Calendly-like booking service with one predefined owner and guest booking without registration. Go backend, Postgres, server-rendered UI. Read `docs/requirements.md` before changing product behavior.
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues for `syashin90/ai-for-developers-project-386`; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Stack
 
 Go **1.22.12** (`mise.toml`, `go.mod`, `Dockerfile`), Postgres 16, `pgx/v5`, goose, Go templates + HTMX + Tailwind (CDN). staticcheck **2024.1.1** is pinned in `Makefile`. Contract-first TypeSpec/OpenAPI comes in a later step; see `docs/requirements.md`.

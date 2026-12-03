@@ -24,6 +24,40 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BookingCreate'
+    get:
+      operationId: Bookings_list
+      description: Предстоящие подтверждённые встречи.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/Booking'
+                  - $ref: '#/components/schemas/Error'
+  /api/bookings/{id}:
+    delete:
+      operationId: Bookings_cancel
+      description: Отменить встречу.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
   /api/event-types:
     get:
       operationId: EventTypes_list

@@ -77,7 +77,11 @@ mise run check   # или make check без mise
 - сборку бинарника;
 - проверку, что скомпилированный CSS не устарел.
 
-CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). В CI поднимается Postgres, поэтому интеграционные тесты идут с реальной БД.
+
+## Релизы
+
+Релизы ведёт `release-please` при пуше в `main`: собирает changelog и версию из Conventional Commits. Workflow — [`.github/workflows/release-please.yml`](.github/workflows/release-please.yml).
 
 Дополнительные команды:
 

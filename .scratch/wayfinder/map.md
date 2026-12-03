@@ -7,6 +7,7 @@
 ## Notes
 
 - **Tracker**: локальный markdown fallback, потому что `gh` не установлен/не авторизован. Канонический трекер остаётся GitHub по `docs/agents/issue-tracker.md`; карту можно перенести после `gh auth login`.
+- Продуктовая спецификация: [spec.md](spec.md) — статус `ready-for-agent`.
 - Читать перед работой: [`docs/specs/booking.md`](../../docs/specs/booking.md), [`docs/requirements.md`](../../docs/requirements.md), [`GLOSSARY.md`](../../GLOSSARY.md), [`docs/adr/`](../../docs/adr/).
 - Стек: Go 1.22.12, Postgres 16, TypeSpec → OpenAPI 3.0 → `oapi-codegen`, Go-шаблоны + HTMX, Tailwind собирается в `web/static/app.css`, Docker.
 - Время UTC; рабочие часы 09:00–18:00; шаг стартов 30 минут; окно 14 дней; конфликты запрещены между всеми типами.

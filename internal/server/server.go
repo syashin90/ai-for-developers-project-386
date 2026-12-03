@@ -19,8 +19,8 @@ import (
 	"github.com/syashin90/ai-for-developers-project-386/web"
 )
 
-// EventTypeStore is the part of the store used by the HTTP layer.
-type EventTypeStore interface {
+// DataStore is the part of the store used by the HTTP layer.
+type DataStore interface {
 	ListEventTypes(ctx context.Context, includeArchived bool) ([]api.EventType, error)
 	CreateEventType(ctx context.Context, input api.EventTypeCreate) (api.EventType, error)
 	ArchiveEventType(ctx context.Context, id string) error
@@ -33,14 +33,14 @@ type EventTypeStore interface {
 
 // Server wires HTTP routes to handlers and templates.
 type Server struct {
-	templates  *template.Template
-	health     http.Handler
-	static     http.Handler
-	eventTypes EventTypeStore
-	now        func() time.Time
+	templates *template.Template
+	health    http.Handler
+	static    http.Handler
+	data      DataStore
+	now       func() time.Time
 }
 
-func New(healthHandler http.Handler, eventTypes EventTypeStore) (*Server, error) {
+func New(healthHandler http.Handler, data DataStore) (*Server, error) {
 	templates, err := template.ParseFS(web.FS, "templates/*.html")
 	if err != nil {
 		return nil, err
@@ -52,11 +52,11 @@ func New(healthHandler http.Handler, eventTypes EventTypeStore) (*Server, error)
 	}
 
 	return &Server{
-		templates:  templates,
-		health:     healthHandler,
-		static:     http.FileServer(http.FS(staticFS)),
-		eventTypes: eventTypes,
-		now:        time.Now,
+		templates: templates,
+		health:    healthHandler,
+		static:    http.FileServer(http.FS(staticFS)),
+		data:      data,
+		now:       time.Now,
 	}, nil
 }
 
@@ -90,7 +90,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	eventTypes, err := s.eventTypes.ListEventTypes(r.Context(), false)
+	eventTypes, err := s.data.ListEventTypes(r.Context(), false)
 	if err != nil {
 		slog.Error("list event types for home", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -106,7 +106,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) listEventTypes(w http.ResponseWriter, r *http.Request) {
 	includeArchived := r.URL.Query().Get("includeArchived") == "true"
-	eventTypes, err := s.eventTypes.ListEventTypes(r.Context(), includeArchived)
+	eventTypes, err := s.data.ListEventTypes(r.Context(), includeArchived)
 	if err != nil {
 		slog.Error("list event types", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
@@ -132,7 +132,7 @@ func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	eventType, err := s.eventTypes.CreateEventType(r.Context(), input)
+	eventType, err := s.data.CreateEventType(r.Context(), input)
 	if err != nil {
 		slog.Error("create event type", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
@@ -142,7 +142,7 @@ func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) archiveEventType(w http.ResponseWriter, r *http.Request) {
-	err := s.eventTypes.ArchiveEventType(r.Context(), r.PathValue("id"))
+	err := s.data.ArchiveEventType(r.Context(), r.PathValue("id"))
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
@@ -184,7 +184,7 @@ func (s *Server) adminCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := s.eventTypes.CreateEventType(r.Context(), input); err != nil {
+	if _, err := s.data.CreateEventType(r.Context(), input); err != nil {
 		slog.Error("create event type from admin", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
@@ -193,7 +193,7 @@ func (s *Server) adminCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) adminArchive(w http.ResponseWriter, r *http.Request) {
-	err := s.eventTypes.ArchiveEventType(r.Context(), r.PathValue("id"))
+	err := s.data.ArchiveEventType(r.Context(), r.PathValue("id"))
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -207,7 +207,7 @@ func (s *Server) adminArchive(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderAdmin(w http.ResponseWriter, r *http.Request, title, description, duration, message string) {
-	eventTypes, err := s.eventTypes.ListEventTypes(r.Context(), true)
+	eventTypes, err := s.data.ListEventTypes(r.Context(), true)
 	if err != nil {
 		slog.Error("list event types for admin", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)

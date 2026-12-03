@@ -122,7 +122,7 @@ func (s *Server) bookType(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) buildAvailability(ctx context.Context, id string) (api.EventType, []api.DayAvailability, error) {
-	eventType, err := s.eventTypes.GetEventType(ctx, id)
+	eventType, err := s.data.GetEventType(ctx, id)
 	if err != nil {
 		return api.EventType{}, nil, err
 	}
@@ -132,7 +132,7 @@ func (s *Server) buildAvailability(ctx context.Context, id string) (api.EventTyp
 	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	to := dayStart.AddDate(0, 0, booking.WindowDays)
 
-	intervals, err := s.eventTypes.ListConfirmedIntervals(ctx, now, to)
+	intervals, err := s.data.ListConfirmedIntervals(ctx, now, to)
 	if err != nil {
 		return api.EventType{}, nil, err
 	}
@@ -167,13 +167,31 @@ func defaultDate(days []api.DayAvailability) string {
 func (s *Server) createBooking(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 
-	var input api.BookingCreate
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	var request struct {
+		EventTypeID string  `json:"eventTypeId"`
+		StartAt     string  `json:"startAt"`
+		GuestName   string  `json:"guestName"`
+		GuestEmail  string  `json:"guestEmail"`
+		Comment     *string `json:"comment"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_json")
 		return
 	}
 
-	created, err := s.bookSlot(r.Context(), input)
+	startAt, err := time.Parse(time.RFC3339, request.StartAt)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "validation_failed")
+		return
+	}
+
+	created, err := s.bookSlot(r.Context(), api.BookingCreate{
+		EventTypeId: request.EventTypeID,
+		StartAt:     startAt,
+		GuestName:   request.GuestName,
+		GuestEmail:  request.GuestEmail,
+		Comment:     request.Comment,
+	})
 	switch {
 	case errors.Is(err, errBookingValidation):
 		writeError(w, http.StatusUnprocessableEntity, "validation_failed")
@@ -239,7 +257,7 @@ func (s *Server) bookSlotForm(w http.ResponseWriter, r *http.Request) {
 func (s *Server) bookSlot(ctx context.Context, input api.BookingCreate) (api.Booking, error) {
 	input.GuestName = strings.TrimSpace(input.GuestName)
 	input.GuestEmail = strings.TrimSpace(input.GuestEmail)
-	eventType, err := s.eventTypes.GetEventType(ctx, input.EventTypeId)
+	eventType, err := s.data.GetEventType(ctx, input.EventTypeId)
 	if err != nil {
 		return api.Booking{}, err
 	}
@@ -252,7 +270,7 @@ func (s *Server) bookSlot(ctx context.Context, input api.BookingCreate) (api.Boo
 		return api.Booking{}, err
 	}
 
-	return s.eventTypes.CreateBooking(ctx, input)
+	return s.data.CreateBooking(ctx, input)
 }
 
 func validateBookingInput(input api.BookingCreate) error {
@@ -300,5 +318,9 @@ func bookingPageURL(eventTypeID, date, query string) string {
 		key, value, _ := strings.Cut(query, "=")
 		values.Set(key, value)
 	}
-	return "/book/" + eventTypeID + "?" + values.Encode()
+	base := "/book/" + eventTypeID
+	if len(values) == 0 {
+		return base
+	}
+	return base + "?" + values.Encode()
 }

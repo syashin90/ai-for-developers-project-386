@@ -40,10 +40,11 @@ services:
       - .:/src
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/calendar?sslmode=disable
+      TEST_DATABASE_URL: postgres://postgres:postgres@db:5432/calendar?sslmode=disable
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "go mod download && go test ./..."
+    command: sh -c "go mod download && go test -p 1 ./..."
 
 volumes:
   pgdata:

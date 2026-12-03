@@ -75,9 +75,10 @@ mise run check   # или make check без mise
 - `staticcheck` (версия зафиксирована);
 - `go test ./...`;
 - сборку бинарника;
-- проверку, что скомпилированный CSS не устарел.
+- проверку, что скомпилированный CSS не устарел;
+- проверку, что TypeSpec/OpenAPI/Go-типы не разошлись.
 
-CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). В CI поднимается Postgres, поэтому интеграционные тесты идут с реальной БД.
+CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). В CI поднимается Postgres, поэтому интеграционные тесты идут с реальной БД; отдельный job запускает Playwright E2E на docker-compose.
 
 ## Деплой
 

@@ -10,14 +10,30 @@ paths:
       description: Создать встречу.
       parameters: []
       responses:
-        '200':
-          description: The request has succeeded.
+        '201':
+          description: Встреча создана.
           content:
             application/json:
               schema:
-                anyOf:
-                  - $ref: '#/components/schemas/Booking'
-                  - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Booking'
+        '404':
+          description: Не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Слот занят.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
@@ -50,14 +66,14 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: The request has succeeded.
+        '204':
+          description: Успешно, без тела.
+        '404':
+          description: Не найдено.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
   /api/event-types:
     get:
       operationId: EventTypes_list
@@ -85,14 +101,18 @@ paths:
       description: Создать тип встречи.
       parameters: []
       responses:
-        '200':
-          description: The request has succeeded.
+        '201':
+          description: Тип встречи создан.
           content:
             application/json:
               schema:
-                anyOf:
-                  - $ref: '#/components/schemas/EventType'
-                  - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/EventType'
+        '422':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
@@ -110,14 +130,14 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: The request has succeeded.
+        '204':
+          description: Успешно, без тела.
+        '404':
+          description: Не найдено.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
   /api/event-types/{id}/availability:
     get:
       operationId: EventTypes_availability
@@ -134,9 +154,13 @@ paths:
           content:
             application/json:
               schema:
-                anyOf:
-                  - $ref: '#/components/schemas/Availability'
-                  - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Availability'
+        '404':
+          description: Не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
     Availability:
@@ -195,7 +219,8 @@ components:
           format: date-time
           description: Конец встречи.
         status:
-          type: string
+          allOf:
+            - $ref: '#/components/schemas/BookingStatus'
           description: Статус встречи.
         createdAt:
           type: string
@@ -227,6 +252,12 @@ components:
           type: string
           description: Комментарий гостя.
       description: Данные для создания встречи.
+    BookingStatus:
+      type: string
+      enum:
+        - confirmed
+        - cancelled
+      description: Статус встречи.
     DayAvailability:
       type: object
       required:

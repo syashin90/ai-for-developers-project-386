@@ -63,7 +63,7 @@ build: ## Build the application binary into bin/
 	CGO_ENABLED=0 $(GO) build -trimpath -o bin/$(APP) ./cmd/app
 
 test: ## Run Go tests
-	$(GO) test ./...
+	$(GO) test -p 1 ./...
 
 fmt: ## Format Go sources
 	gofmt -w $$(find . -name '*.go' -not -path './vendor/*')

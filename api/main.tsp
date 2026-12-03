@@ -77,6 +77,12 @@ model BookingCreate {
   comment?: string;
 }
 
+@doc("Статус встречи.")
+enum BookingStatus {
+  confirmed,
+  cancelled,
+}
+
 @doc("Созданная встреча.")
 model Booking {
   @doc("UUID встречи.")
@@ -104,10 +110,45 @@ model Booking {
   endAt: utcDateTime;
 
   @doc("Статус встречи.")
-  status: string;
+  status: BookingStatus;
 
   @doc("Момент создания.")
   createdAt: utcDateTime;
+}
+
+@doc("Тип встречи создан.")
+model EventTypeCreated {
+  @statusCode statusCode: 201;
+  @body body: EventType;
+}
+
+@doc("Встреча создана.")
+model BookingCreated {
+  @statusCode statusCode: 201;
+  @body body: Booking;
+}
+
+@doc("Успешно, без тела.")
+model NoContent {
+  @statusCode statusCode: 204;
+}
+
+@doc("Не найдено.")
+model NotFound {
+  @statusCode statusCode: 404;
+  @body body: Error;
+}
+
+@doc("Слот занят.")
+model Conflict {
+  @statusCode statusCode: 409;
+  @body body: Error;
+}
+
+@doc("Ошибка валидации.")
+model ValidationFailed {
+  @statusCode statusCode: 422;
+  @body body: Error;
 }
 
 @doc("Данные для создания типа встречи.")
@@ -135,24 +176,24 @@ interface EventTypes {
 
   @doc("Создать тип встречи.")
   @post
-  create(@body body: EventTypeCreate): EventType | Error;
+  create(@body body: EventTypeCreate): EventTypeCreated | ValidationFailed;
 
   @doc("Архивировать тип встречи.")
   @delete
   @route("/{id}")
-  archive(@path id: string): void | Error;
+  archive(@path id: string): NoContent | NotFound;
 
   @doc("Доступность типа встречи на 14 дней.")
   @get
   @route("/{id}/availability")
-  availability(@path id: string): Availability | Error;
+  availability(@path id: string): Availability | NotFound;
 }
 
 @route("/api/bookings")
 interface Bookings {
   @doc("Создать встречу.")
   @post
-  create(@body body: BookingCreate): Booking | Error;
+  create(@body body: BookingCreate): BookingCreated | NotFound | Conflict | ValidationFailed;
 
   @doc("Предстоящие подтверждённые встречи.")
   @get
@@ -161,5 +202,5 @@ interface Bookings {
   @doc("Отменить встречу.")
   @delete
   @route("/{id}")
-  cancel(@path id: string): void | Error;
+  cancel(@path id: string): NoContent | NotFound;
 }

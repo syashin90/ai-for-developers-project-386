@@ -102,7 +102,7 @@
 
 | Метод | Путь | Назначение |
 |---|---|---|
-| GET | `/api/event-types` | Активные типы; `?include_archived=true` — для админки |
+| GET | `/api/event-types` | Активные типы; `?includeArchived=true` — для админки |
 | POST | `/api/event-types` | Создать тип |
 | DELETE | `/api/event-types/{id}` | Архивировать тип |
 | GET | `/api/event-types/{id}/availability` | Доступность на 14 дней |

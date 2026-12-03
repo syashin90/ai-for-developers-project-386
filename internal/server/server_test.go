@@ -130,7 +130,7 @@ func seededEventType() api.EventType {
 	}
 }
 
-func newTestServer(t *testing.T, eventTypes EventTypeStore) *httptest.Server {
+func newTestServer(t *testing.T, eventTypes DataStore) *httptest.Server {
 	t.Helper()
 
 	if eventTypes == nil {
@@ -655,6 +655,11 @@ func TestCreateBookingAPIRejectsInvalidInput(t *testing.T) {
 		{
 			name:   "past",
 			body:   `{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T07:00:00Z","guestName":"Иван","guestEmail":"ivan@example.com"}`,
+			status: http.StatusUnprocessableEntity,
+		},
+		{
+			name:   "invalid startAt",
+			body:   `{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-13-99T09:00:00Z","guestName":"Иван","guestEmail":"ivan@example.com"}`,
 			status: http.StatusUnprocessableEntity,
 		},
 	}

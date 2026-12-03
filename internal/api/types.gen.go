@@ -7,6 +7,12 @@ import (
 	"time"
 )
 
+// Defines values for BookingStatus.
+const (
+	Cancelled BookingStatus = "cancelled"
+	Confirmed BookingStatus = "confirmed"
+)
+
 // Availability Доступность типа встречи на 14 дней.
 type Availability struct {
 	// Days Дни окна бронирования.
@@ -46,7 +52,7 @@ type Booking struct {
 	StartAt time.Time `json:"startAt"`
 
 	// Status Статус встречи.
-	Status string `json:"status"`
+	Status BookingStatus `json:"status"`
 }
 
 // BookingCreate Данные для создания встречи.
@@ -66,6 +72,9 @@ type BookingCreate struct {
 	// StartAt Начало встречи в UTC.
 	StartAt time.Time `json:"startAt"`
 }
+
+// BookingStatus Статус встречи.
+type BookingStatus string
 
 // DayAvailability Доступность на один день.
 type DayAvailability struct {

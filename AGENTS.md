@@ -18,6 +18,8 @@ Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+OpenCode note: `implement-spec` and `setup-matt-pocock-skills` set `metadata.opencode/autoinvoke: true` so they stay visible in the skill catalog after installation.
+
 ## Stack
 
 Go **1.22.12** (`mise.toml`, `go.mod`, `Dockerfile`), Postgres 16, `pgx/v5`, goose, Go templates + HTMX + Tailwind (CDN). staticcheck **2024.1.1** is pinned in `Makefile`. Contract-first TypeSpec/OpenAPI comes in a later step; see `docs/requirements.md`.

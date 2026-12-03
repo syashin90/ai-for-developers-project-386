@@ -72,7 +72,7 @@ for file in "$ROOT"/issues/*.md; do
     continue
   fi
 
-  raw_deps="$(grep -E '^\*\*Blocked by:\*\*|^Blocked by:' "$file" | head -1 | sed 's/.*: //' || true)"
+  raw_deps="$(grep -E '^\*\*Blocked by:\*\*|^Blocked by:' "$file" | head -1 | sed -E 's/^\*\*Blocked by:\*\*[[:space:]]*//; s/^Blocked by:[[:space:]]*//' || true)"
   dep_numbers="$(printf '%s' "$raw_deps" | grep -oE '[0-9]{2}' || true)"
   dep_links=""
   for dep in $dep_numbers; do

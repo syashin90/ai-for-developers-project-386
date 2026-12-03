@@ -6,10 +6,14 @@
     "css:watch": "tailwindcss -c tailwind.config.js -i web/static/input.css -o web/static/app.css --watch"
   },
   "devDependencies": {
+    "@hey-api/client-fetch": "^0.13.1",
+    "@hey-api/openapi-ts": "^0.99.0",
     "@playwright/test": "^1.65.2",
     "@typespec/compiler": "^1.18.0",
     "@typespec/http": "^1.18.0",
     "@typespec/openapi3": "^1.18.0",
-    "tailwindcss": "3.4.17"
+    "esbuild": "^0.28.2",
+    "tailwindcss": "3.4.17",
+    "typescript": "^5.9.3"
   }
 }

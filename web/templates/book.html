@@ -6,6 +6,8 @@
     <title>{{.Title}}</title>
     <meta name="description" content="Выберите дату и свободный слот для встречи.">
     <script src="/static/htmx.min.js" defer></script>
+    <script src="/static/sdk.js" defer></script>
+    <script src="/static/booking.js" defer></script>
     <link rel="stylesheet" href="/static/app.css">
 </head>
 <body hx-boost="true" class="min-h-full bg-slate-950 text-slate-100 antialiased">
@@ -88,9 +90,11 @@
                             <p class="text-sm text-sky-100">
                                 Выбран слот {{.Data.SelectedSlot.Start.Format "15:04"}}–{{.Data.SelectedSlot.End.Format "15:04"}} UTC.
                             </p>
-                            <form method="post" action="/book/{{.Data.EventType.Id}}" class="mt-4 grid gap-3">
+                            <form method="post" action="/book/{{.Data.EventType.Id}}" class="mt-4 grid gap-3"
+                                  data-booking-form data-event-type-id="{{.Data.EventType.Id}}" hx-boost="false">
                                 <input type="hidden" name="start" value="{{.Data.SelectedSlot.Param}}">
                                 <input type="hidden" name="date" value="{{.Data.SelectedDate}}">
+                                <div data-booking-error hidden class="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"></div>
                                 <label class="block text-sm text-slate-300">
                                     Имя
                                     <input name="guestName" required maxlength="100" autocomplete="name"

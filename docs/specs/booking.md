@@ -256,7 +256,7 @@ Playwright против реального сервера и реального 
 
 ### 7.4. Контракт и CI
 
-- `make generate` пересобирает TypeSpec → OpenAPI 3.0 → Go-типы.
+- `make generate` пересобирает TypeSpec → OpenAPI 3.0 → Go-типы + TypeScript SDK и браузерный бандл.
 - CI падает, если генерация даёт diff.
 - `mise run check` включает gofmt, vet, staticcheck, Go-тесты, сборку и проверку актуальности CSS.
 - E2E запускается в CI на docker-compose с реальным сервером и БД.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -216,5 +217,46 @@ func TestAPIConcurrentBookingWithPostgres(t *testing.T) {
 	}
 	if created != 1 || conflicts != 1 {
 		t.Fatalf("concurrent results: created=%d conflicts=%d, want 1/1", created, conflicts)
+	}
+}
+
+func TestAPIPartialOverlapDifferentDurations(t *testing.T) {
+	srv, _ := integrationServer(t)
+
+	createType := func(title string, duration int) api.EventType {
+		t.Helper()
+		status, body := postJSON(t, srv.URL+"/api/event-types", fmt.Sprintf(`{"title":%q,"durationMin":%d}`, title, duration))
+		if status != http.StatusCreated {
+			t.Fatalf("create event type %q status = %d, want 201", title, status)
+		}
+		var eventType api.EventType
+		if err := json.Unmarshal(body, &eventType); err != nil {
+			t.Fatalf("decode event type: %v", err)
+		}
+		return eventType
+	}
+
+	longType := createType("60 минут", 60)
+	shortType := createType("30 минут", 30)
+
+	book := func(eventTypeID, startAt string) int {
+		t.Helper()
+		status, _ := postJSON(t, srv.URL+"/api/bookings", fmt.Sprintf(`{
+			"eventTypeId": %q,
+			"startAt": %q,
+			"guestName": "Гость",
+			"guestEmail": "guest@example.com"
+		}`, eventTypeID, startAt))
+		return status
+	}
+
+	if status := book(longType.Id, "2026-12-03T10:00:00Z"); status != http.StatusCreated {
+		t.Fatalf("60-minute booking status = %d, want 201", status)
+	}
+	if status := book(shortType.Id, "2026-12-03T10:30:00Z"); status != http.StatusConflict {
+		t.Fatalf("partial overlap status = %d, want 409", status)
+	}
+	if status := book(shortType.Id, "2026-12-03T11:00:00Z"); status != http.StatusCreated {
+		t.Fatalf("back-to-back booking status = %d, want 201", status)
 	}
 }

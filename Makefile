@@ -23,6 +23,12 @@ node_modules/.bin/tailwindcss: package-lock.json package.json
 node_modules/.bin/tsp: package-lock.json package.json
 	npm ci
 
+node_modules/.bin/openapi-ts: package-lock.json package.json
+	npm ci
+
+node_modules/.bin/esbuild: package-lock.json package.json
+	npm ci
+
 css: node_modules/.bin/tailwindcss ## Build Tailwind CSS into web/static/app.css
 	npm run css
 
@@ -36,14 +42,16 @@ css-check: node_modules/.bin/tailwindcss ## Fail if compiled CSS is stale
 	fi; \
 	rm -f "$$tmp"
 
-generate: node_modules/.bin/tsp ## Generate OpenAPI and Go types from TypeSpec
+generate: node_modules/.bin/tsp node_modules/.bin/openapi-ts node_modules/.bin/esbuild ## Generate OpenAPI, Go types, TS SDK and browser bundle
 	./node_modules/.bin/tsp compile api
+	./node_modules/.bin/openapi-ts -i "file://$$PWD/api/openapi.yaml" -o web/sdk -c @hey-api/client-fetch
+	./node_modules/.bin/esbuild web/sdk-entry.ts --bundle --format=iife --global-name=CalendarApi --outfile=web/static/sdk.js --minify
 	$(GO) run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$(OAPI_CODEGEN_VERSION) -config oapi-codegen.yaml api/openapi.yaml
 
 generate-check: generate ## Fail if generated contract files are stale
-	@if ! git diff --quiet -- api/openapi.yaml internal/api/types.gen.go; then \
+	@if ! git diff --quiet -- api/openapi.yaml internal/api/types.gen.go web/sdk web/static/sdk.js; then \
 		echo "generated contract is stale; run 'make generate' and commit"; \
-		git diff --stat -- api/openapi.yaml internal/api/types.gen.go; \
+		git diff --stat -- api/openapi.yaml internal/api/types.gen.go web/sdk web/static/sdk.js; \
 		exit 1; \
 	fi
 

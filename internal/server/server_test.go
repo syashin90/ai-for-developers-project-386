@@ -36,6 +36,9 @@ type fakeEventTypes struct {
 	eventTypeErr    error
 	intervals       []booking.Interval
 	intervalsErr    error
+	bookingInput    api.BookingCreate
+	bookingResult   api.Booking
+	bookingErr      error
 }
 
 func (f *fakeEventTypes) ListEventTypes(_ context.Context, includeArchived bool) ([]api.EventType, error) {
@@ -80,6 +83,28 @@ func (f *fakeEventTypes) GetEventType(_ context.Context, _ string) (api.EventTyp
 
 func (f *fakeEventTypes) ListConfirmedIntervals(_ context.Context, _, _ time.Time) ([]booking.Interval, error) {
 	return f.intervals, f.intervalsErr
+}
+
+func (f *fakeEventTypes) CreateBooking(_ context.Context, input api.BookingCreate) (api.Booking, error) {
+	f.bookingInput = input
+	if f.bookingErr != nil {
+		return api.Booking{}, f.bookingErr
+	}
+	if f.bookingResult.Id != "" {
+		return f.bookingResult, nil
+	}
+	return api.Booking{
+		Id:             "44444444-4444-4444-8444-444444444444",
+		EventTypeId:    input.EventTypeId,
+		EventTypeTitle: "30-минутный звонок",
+		GuestName:      input.GuestName,
+		GuestEmail:     input.GuestEmail,
+		Comment:        input.Comment,
+		StartAt:        input.StartAt,
+		EndAt:          input.StartAt.Add(30 * time.Minute),
+		Status:         "confirmed",
+		CreatedAt:      time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC),
+	}, nil
 }
 
 func seededEventType() api.EventType {
@@ -523,8 +548,8 @@ func TestBookPageSelectsSlot(t *testing.T) {
 	if !strings.Contains(body, "Выбран слот 09:00–09:30") {
 		t.Fatal("selected slot panel should be rendered")
 	}
-	if !strings.Contains(body, "Подтверждение записи появится на следующем этапе") {
-		t.Fatal("confirmation placeholder should be rendered")
+	if !strings.Contains(body, "Подтвердить запись") {
+		t.Fatal("booking form should be rendered")
 	}
 }
 
@@ -556,5 +581,210 @@ func TestBookPageNotFound(t *testing.T) {
 	status, _ := getPage(t, srv.URL+"/book/missing")
 	if status != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", status, http.StatusNotFound)
+	}
+}
+
+func TestCreateBookingAPI(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	res, err := http.Post(
+		srv.URL+"/api/bookings",
+		"application/json",
+		strings.NewReader(`{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T09:00:00Z","guestName":"Иван","guestEmail":"ivan@example.com","comment":"Обсудим API"}`),
+	)
+	if err != nil {
+		t.Fatalf("POST /api/bookings: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusCreated)
+	}
+
+	var created api.Booking
+	if err := json.NewDecoder(res.Body).Decode(&created); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if created.EventTypeTitle != "30-минутный звонок" || created.GuestName != "Иван" {
+		t.Fatalf("unexpected booking: %+v", created)
+	}
+	if lister.bookingInput.StartAt.Format(time.RFC3339) != "2026-12-03T09:00:00Z" {
+		t.Fatalf("store received startAt = %s", lister.bookingInput.StartAt.Format(time.RFC3339))
+	}
+}
+
+func TestCreateBookingAPIRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		body   string
+		status int
+	}{
+		{
+			name:   "invalid email",
+			body:   `{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T09:00:00Z","guestName":"Иван","guestEmail":"not-an-email"}`,
+			status: http.StatusUnprocessableEntity,
+		},
+		{
+			name:   "empty name",
+			body:   `{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T09:00:00Z","guestName":"  ","guestEmail":"ivan@example.com"}`,
+			status: http.StatusUnprocessableEntity,
+		},
+		{
+			name:   "off grid",
+			body:   `{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T09:15:00Z","guestName":"Иван","guestEmail":"ivan@example.com"}`,
+			status: http.StatusUnprocessableEntity,
+		},
+		{
+			name:   "past",
+			body:   `{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T07:00:00Z","guestName":"Иван","guestEmail":"ivan@example.com"}`,
+			status: http.StatusUnprocessableEntity,
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			srv := newTestServer(t, &fakeEventTypes{})
+
+			res, err := http.Post(srv.URL+"/api/bookings", "application/json", strings.NewReader(tt.body))
+			if err != nil {
+				t.Fatalf("POST /api/bookings: %v", err)
+			}
+			defer res.Body.Close()
+
+			if res.StatusCode != tt.status {
+				t.Fatalf("status = %d, want %d", res.StatusCode, tt.status)
+			}
+		})
+	}
+}
+
+func TestCreateBookingAPIConflict(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{bookingErr: store.ErrSlotTaken})
+
+	res, err := http.Post(
+		srv.URL+"/api/bookings",
+		"application/json",
+		strings.NewReader(`{"eventTypeId":"11111111-1111-4111-8111-111111111111","startAt":"2026-12-03T09:00:00Z","guestName":"Иван","guestEmail":"ivan@example.com"}`),
+	)
+	if err != nil {
+		t.Fatalf("POST /api/bookings: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusConflict {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusConflict)
+	}
+}
+
+func TestCreateBookingAPINotFound(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{eventTypeErr: store.ErrNotFound})
+
+	res, err := http.Post(
+		srv.URL+"/api/bookings",
+		"application/json",
+		strings.NewReader(`{"eventTypeId":"missing","startAt":"2026-12-03T09:00:00Z","guestName":"Иван","guestEmail":"ivan@example.com"}`),
+	)
+	if err != nil {
+		t.Fatalf("POST /api/bookings: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusNotFound)
+	}
+}
+
+func TestBookSlotForm(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	res, err := client.PostForm(srv.URL+"/book/11111111-1111-4111-8111-111111111111", url.Values{
+		"start":      {"2026-12-03T09:00:00Z"},
+		"date":       {"2026-12-03"},
+		"guestName":  {"Иван"},
+		"guestEmail": {"ivan@example.com"},
+		"comment":    {"Обсудим API"},
+	})
+	if err != nil {
+		t.Fatalf("POST booking form: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusSeeOther)
+	}
+	if location := res.Header.Get("Location"); !strings.Contains(location, "booked=1") {
+		t.Fatalf("redirect = %q, want booked=1", location)
+	}
+	if lister.bookingInput.GuestName != "Иван" {
+		t.Fatalf("store received %+v", lister.bookingInput)
+	}
+}
+
+func TestBookSlotFormConflict(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{bookingErr: store.ErrSlotTaken})
+
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	res, err := client.PostForm(srv.URL+"/book/11111111-1111-4111-8111-111111111111", url.Values{
+		"start":      {"2026-12-03T09:00:00Z"},
+		"date":       {"2026-12-03"},
+		"guestName":  {"Иван"},
+		"guestEmail": {"ivan@example.com"},
+	})
+	if err != nil {
+		t.Fatalf("POST booking form: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusSeeOther)
+	}
+	if location := res.Header.Get("Location"); !strings.Contains(location, "error=slot_taken") {
+		t.Fatalf("redirect = %q, want error=slot_taken", location)
+	}
+}
+
+func TestBookPageShowsBookingBanners(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, nil)
+
+	status, body := getPage(t, srv.URL+"/book/11111111-1111-4111-8111-111111111111?date=2026-12-03&booked=1")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	if !strings.Contains(body, "Встреча создана") {
+		t.Fatal("success banner should be rendered")
+	}
+
+	status, body = getPage(t, srv.URL+"/book/11111111-1111-4111-8111-111111111111?date=2026-12-03&error=slot_taken")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	if !strings.Contains(body, "Этот слот уже занят") {
+		t.Fatal("conflict banner should be rendered")
 	}
 }

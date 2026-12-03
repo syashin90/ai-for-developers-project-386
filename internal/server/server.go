@@ -26,6 +26,7 @@ type EventTypeStore interface {
 	ArchiveEventType(ctx context.Context, id string) error
 	GetEventType(ctx context.Context, id string) (api.EventType, error)
 	ListConfirmedIntervals(ctx context.Context, from, to time.Time) ([]booking.Interval, error)
+	CreateBooking(ctx context.Context, input api.BookingCreate) (api.Booking, error)
 }
 
 // Server wires HTTP routes to handlers and templates.
@@ -66,9 +67,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/event-types", s.createEventType)
 	mux.HandleFunc("DELETE /api/event-types/{id}", s.archiveEventType)
 	mux.HandleFunc("GET /api/event-types/{id}/availability", s.eventTypeAvailability)
+	mux.HandleFunc("POST /api/bookings", s.createBooking)
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /book", s.book)
 	mux.HandleFunc("GET /book/{eventTypeID}", s.bookType)
+	mux.HandleFunc("POST /book/{eventTypeID}", s.bookSlotForm)
 	mux.HandleFunc("GET /events", s.events)
 	mux.HandleFunc("GET /admin", s.admin)
 	mux.HandleFunc("POST /admin/event-types", s.adminCreate)

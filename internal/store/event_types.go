@@ -17,6 +17,11 @@ import (
 // ErrNotFound is returned when a requested entity does not exist.
 var ErrNotFound = errors.New("not found")
 
+// ErrSlotTaken is returned when a confirmed booking overlaps the requested slot.
+var ErrSlotTaken = errors.New("slot taken")
+
+const bookingLockKey int64 = 42
+
 // Store provides persistence for the calendar domain.
 type Store struct {
 	pool *pgxpool.Pool
@@ -103,6 +108,89 @@ func (s *Store) CreateEventType(ctx context.Context, input api.EventTypeCreate) 
 		DurationMin: durationMin,
 		ArchivedAt:  utcPtr(archivedAt),
 		CreatedAt:   createdAt.UTC(),
+	}, nil
+}
+
+// CreateBooking inserts a confirmed booking under a global advisory lock.
+// It returns ErrSlotTaken when another confirmed booking overlaps the slot.
+func (s *Store) CreateBooking(ctx context.Context, input api.BookingCreate) (api.Booking, error) {
+	eventTypeID, err := uuid.Parse(input.EventTypeId)
+	if err != nil {
+		return api.Booking{}, ErrNotFound
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return api.Booking{}, fmt.Errorf("begin booking transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, bookingLockKey); err != nil {
+		return api.Booking{}, fmt.Errorf("acquire booking lock: %w", err)
+	}
+
+	var (
+		eventTypeTitle string
+		durationMin    int32
+	)
+	err = tx.QueryRow(ctx, `
+		SELECT title, duration_min
+		FROM event_types
+		WHERE id = $1 AND archived_at IS NULL`, eventTypeID,
+	).Scan(&eventTypeTitle, &durationMin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return api.Booking{}, ErrNotFound
+	}
+	if err != nil {
+		return api.Booking{}, fmt.Errorf("get event type for booking: %w", err)
+	}
+
+	startAt := input.StartAt.UTC()
+	endAt := startAt.Add(time.Duration(durationMin) * time.Minute)
+
+	var overlaps bool
+	err = tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM bookings
+			WHERE status = 'confirmed'
+			  AND start_at < $2
+			  AND end_at > $1
+		)`, startAt, endAt,
+	).Scan(&overlaps)
+	if err != nil {
+		return api.Booking{}, fmt.Errorf("check booking overlap: %w", err)
+	}
+	if overlaps {
+		return api.Booking{}, ErrSlotTaken
+	}
+
+	bookingID := uuid.New()
+	var createdAt time.Time
+	err = tx.QueryRow(ctx, `
+		INSERT INTO bookings (id, event_type_id, guest_name, guest_email, comment, start_at, end_at, status)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 'confirmed')
+		RETURNING created_at`,
+		bookingID, eventTypeID, input.GuestName, input.GuestEmail, input.Comment, startAt, endAt,
+	).Scan(&createdAt)
+	if err != nil {
+		return api.Booking{}, fmt.Errorf("insert booking: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return api.Booking{}, fmt.Errorf("commit booking: %w", err)
+	}
+
+	return api.Booking{
+		Id:             bookingID.String(),
+		EventTypeId:    eventTypeID.String(),
+		EventTypeTitle: eventTypeTitle,
+		GuestName:      input.GuestName,
+		GuestEmail:     input.GuestEmail,
+		Comment:        input.Comment,
+		StartAt:        startAt,
+		EndAt:          endAt,
+		Status:         "confirmed",
+		CreatedAt:      createdAt.UTC(),
 	}, nil
 }
 

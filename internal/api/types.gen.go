@@ -16,6 +16,57 @@ type Availability struct {
 	EventTypeId string `json:"eventTypeId"`
 }
 
+// Booking Созданная встреча.
+type Booking struct {
+	// Comment Комментарий гостя.
+	Comment *string `json:"comment"`
+
+	// CreatedAt Момент создания.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EndAt Конец встречи.
+	EndAt time.Time `json:"endAt"`
+
+	// EventTypeId UUID типа встречи.
+	EventTypeId string `json:"eventTypeId"`
+
+	// EventTypeTitle Название типа встречи.
+	EventTypeTitle string `json:"eventTypeTitle"`
+
+	// GuestEmail Email гостя.
+	GuestEmail string `json:"guestEmail"`
+
+	// GuestName Имя гостя.
+	GuestName string `json:"guestName"`
+
+	// Id UUID встречи.
+	Id string `json:"id"`
+
+	// StartAt Начало встречи.
+	StartAt time.Time `json:"startAt"`
+
+	// Status Статус встречи.
+	Status string `json:"status"`
+}
+
+// BookingCreate Данные для создания встречи.
+type BookingCreate struct {
+	// Comment Комментарий гостя.
+	Comment *string `json:"comment,omitempty"`
+
+	// EventTypeId UUID типа встречи.
+	EventTypeId string `json:"eventTypeId"`
+
+	// GuestEmail Email гостя.
+	GuestEmail string `json:"guestEmail"`
+
+	// GuestName Имя гостя.
+	GuestName string `json:"guestName"`
+
+	// StartAt Начало встречи в UTC.
+	StartAt time.Time `json:"startAt"`
+}
+
 // DayAvailability Доступность на один день.
 type DayAvailability struct {
 	// Date Дата в формате YYYY-MM-DD.
@@ -82,6 +133,9 @@ type Slot struct {
 type EventTypesListParams struct {
 	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
 }
+
+// BookingsCreateJSONRequestBody defines body for BookingsCreate for application/json ContentType.
+type BookingsCreateJSONRequestBody = BookingCreate
 
 // EventTypesCreateJSONRequestBody defines body for EventTypesCreate for application/json ContentType.
 type EventTypesCreateJSONRequestBody = EventTypeCreate

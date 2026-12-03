@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -209,5 +210,99 @@ func TestGetEventTypeAndConfirmedIntervals(t *testing.T) {
 	}
 	if _, err := s.GetEventType(ctx, eventType.Id); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("archived event type error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestCreateBookingConflictAndConcurrency(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `TRUNCATE event_types CASCADE`); err != nil {
+		t.Fatalf("truncate event types: %v", err)
+	}
+
+	s := New(pool)
+	eventType, err := s.CreateEventType(ctx, api.EventTypeCreate{
+		Title:       "30-минутный звонок",
+		DurationMin: 30,
+	})
+	if err != nil {
+		t.Fatalf("create event type: %v", err)
+	}
+
+	firstStart := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	input := api.BookingCreate{
+		EventTypeId: eventType.Id,
+		StartAt:     firstStart,
+		GuestName:   "Иван",
+		GuestEmail:  "ivan@example.com",
+	}
+
+	created, err := s.CreateBooking(ctx, input)
+	if err != nil {
+		t.Fatalf("create first booking: %v", err)
+	}
+	if created.Status != "confirmed" || created.EventTypeTitle != "30-минутный звонок" {
+		t.Fatalf("unexpected booking: %+v", created)
+	}
+
+	if _, err := s.CreateBooking(ctx, input); !errors.Is(err, ErrSlotTaken) {
+		t.Fatalf("second booking error = %v, want ErrSlotTaken", err)
+	}
+
+	backToBack := input
+	backToBack.StartAt = firstStart.Add(30 * time.Minute)
+	if _, err := s.CreateBooking(ctx, backToBack); err != nil {
+		t.Fatalf("back-to-back booking should succeed: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, `TRUNCATE bookings`); err != nil {
+		t.Fatalf("truncate bookings: %v", err)
+	}
+
+	concurrentStart := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	results := make(chan error, 2)
+	var wg sync.WaitGroup
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := s.CreateBooking(ctx, api.BookingCreate{
+				EventTypeId: eventType.Id,
+				StartAt:     concurrentStart,
+				GuestName:   "Гость",
+				GuestEmail:  "guest@example.com",
+			})
+			results <- err
+		}()
+	}
+	wg.Wait()
+	close(results)
+
+	var successes, conflicts int
+	for err := range results {
+		switch {
+		case err == nil:
+			successes++
+		case errors.Is(err, ErrSlotTaken):
+			conflicts++
+		default:
+			t.Fatalf("unexpected concurrent error: %v", err)
+		}
+	}
+	if successes != 1 || conflicts != 1 {
+		t.Fatalf("concurrent results: successes=%d conflicts=%d, want 1/1", successes, conflicts)
+	}
+
+	if err := s.ArchiveEventType(ctx, eventType.Id); err != nil {
+		t.Fatalf("archive event type: %v", err)
+	}
+	if _, err := s.CreateBooking(ctx, api.BookingCreate{
+		EventTypeId: eventType.Id,
+		StartAt:     time.Date(2026, 12, 3, 11, 0, 0, 0, time.UTC),
+		GuestName:   "Гость",
+		GuestEmail:  "guest@example.com",
+	}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("archived event type booking error = %v, want ErrNotFound", err)
 	}
 }

@@ -59,6 +59,57 @@ model Availability {
   days: DayAvailability[];
 }
 
+@doc("Данные для создания встречи.")
+model BookingCreate {
+  @doc("UUID типа встречи.")
+  eventTypeId: string;
+
+  @doc("Начало встречи в UTC.")
+  startAt: utcDateTime;
+
+  @doc("Имя гостя.")
+  guestName: string;
+
+  @doc("Email гостя.")
+  guestEmail: string;
+
+  @doc("Комментарий гостя.")
+  comment?: string;
+}
+
+@doc("Созданная встреча.")
+model Booking {
+  @doc("UUID встречи.")
+  id: string;
+
+  @doc("UUID типа встречи.")
+  eventTypeId: string;
+
+  @doc("Название типа встречи.")
+  eventTypeTitle: string;
+
+  @doc("Имя гостя.")
+  guestName: string;
+
+  @doc("Email гостя.")
+  guestEmail: string;
+
+  @doc("Комментарий гостя.")
+  comment?: string | null;
+
+  @doc("Начало встречи.")
+  startAt: utcDateTime;
+
+  @doc("Конец встречи.")
+  endAt: utcDateTime;
+
+  @doc("Статус встречи.")
+  status: string;
+
+  @doc("Момент создания.")
+  createdAt: utcDateTime;
+}
+
 @doc("Данные для создания типа встречи.")
 model EventTypeCreate {
   @doc("Название типа встречи.")
@@ -95,4 +146,11 @@ interface EventTypes {
   @get
   @route("/{id}/availability")
   availability(@path id: string): Availability | Error;
+}
+
+@route("/api/bookings")
+interface Bookings {
+  @doc("Создать встречу.")
+  @post
+  create(@body body: BookingCreate): Booking | Error;
 }

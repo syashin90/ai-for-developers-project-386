@@ -30,6 +30,17 @@
                     </span>
                 </div>
 
+                {{if .Data.Booked}}
+                <div class="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+                    {{.Data.Booked}}
+                </div>
+                {{end}}
+                {{if .Data.Error}}
+                <div class="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                    {{.Data.Error}}
+                </div>
+                {{end}}
+
                 <div class="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
                     <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
                         <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Ближайшие 14 дней</h2>
@@ -77,9 +88,28 @@
                             <p class="text-sm text-sky-100">
                                 Выбран слот {{.Data.SelectedSlot.Start.Format "15:04"}}–{{.Data.SelectedSlot.End.Format "15:04"}} UTC.
                             </p>
-                            <button type="button" disabled class="mt-3 w-full cursor-not-allowed rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-400">
-                                Подтверждение записи появится на следующем этапе
-                            </button>
+                            <form method="post" action="/book/{{.Data.EventType.Id}}" class="mt-4 grid gap-3">
+                                <input type="hidden" name="start" value="{{.Data.SelectedSlot.Param}}">
+                                <input type="hidden" name="date" value="{{.Data.SelectedDate}}">
+                                <label class="block text-sm text-slate-300">
+                                    Имя
+                                    <input name="guestName" required maxlength="100" autocomplete="name"
+                                           class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-sky-400 focus:outline-none">
+                                </label>
+                                <label class="block text-sm text-slate-300">
+                                    Email
+                                    <input name="guestEmail" type="email" required maxlength="254" autocomplete="email"
+                                           class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-sky-400 focus:outline-none">
+                                </label>
+                                <label class="block text-sm text-slate-300">
+                                    Комментарий
+                                    <textarea name="comment" rows="3" maxlength="1000"
+                                              class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"></textarea>
+                                </label>
+                                <button type="submit" class="rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
+                                    Подтвердить запись
+                                </button>
+                            </form>
                         </div>
                         {{end}}
                     </section>

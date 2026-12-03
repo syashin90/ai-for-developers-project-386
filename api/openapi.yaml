@@ -4,6 +4,26 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /api/bookings:
+    post:
+      operationId: Bookings_create
+      description: Создать встречу.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Booking'
+                  - $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
   /api/event-types:
     get:
       operationId: EventTypes_list
@@ -100,6 +120,79 @@ components:
             $ref: '#/components/schemas/DayAvailability'
           description: Дни окна бронирования.
       description: Доступность типа встречи на 14 дней.
+    Booking:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - eventTypeTitle
+        - guestName
+        - guestEmail
+        - startAt
+        - endAt
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: UUID встречи.
+        eventTypeId:
+          type: string
+          description: UUID типа встречи.
+        eventTypeTitle:
+          type: string
+          description: Название типа встречи.
+        guestName:
+          type: string
+          description: Имя гостя.
+        guestEmail:
+          type: string
+          description: Email гостя.
+        comment:
+          type: string
+          nullable: true
+          description: Комментарий гостя.
+        startAt:
+          type: string
+          format: date-time
+          description: Начало встречи.
+        endAt:
+          type: string
+          format: date-time
+          description: Конец встречи.
+        status:
+          type: string
+          description: Статус встречи.
+        createdAt:
+          type: string
+          format: date-time
+          description: Момент создания.
+      description: Созданная встреча.
+    BookingCreate:
+      type: object
+      required:
+        - eventTypeId
+        - startAt
+        - guestName
+        - guestEmail
+      properties:
+        eventTypeId:
+          type: string
+          description: UUID типа встречи.
+        startAt:
+          type: string
+          format: date-time
+          description: Начало встречи в UTC.
+        guestName:
+          type: string
+          description: Имя гостя.
+        guestEmail:
+          type: string
+          description: Email гостя.
+        comment:
+          type: string
+          description: Комментарий гостя.
+      description: Данные для создания встречи.
     DayAvailability:
       type: object
       required:

@@ -2,6 +2,8 @@
 
 **Repo:** `syashin90/ai-for-developers-project-386` — https://github.com/syashin90/ai-for-developers-project-386
 
+> **Current effort fallback:** `gh` is not installed/authenticated in this environment. The wayfinder map for the booking effort lives at `.scratch/wayfinder/map.md`; migrate it to GitHub Issues after `gh auth login`.
+
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
 ## Conventions

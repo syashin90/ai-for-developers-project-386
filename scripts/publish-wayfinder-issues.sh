@@ -127,7 +127,7 @@ map_body="$(mktemp)"
 
 map_number="$(find_issue "$MAP_TITLE")"
 if [ -n "$map_number" ]; then
-  gh issue edit "$map_number" --body-file "$map_body" --add-label "wayfinder:map" >/dev/null
+  gh issue edit "$map_number" --body-file "$map_body" --add-label "wayfinder:map" >/dev/null 2>&1 || true
 else
   gh issue create --title "$MAP_TITLE" --body-file "$map_body" --label "wayfinder:map" >/dev/null
 fi

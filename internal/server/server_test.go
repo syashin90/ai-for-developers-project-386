@@ -39,6 +39,10 @@ type fakeEventTypes struct {
 	bookingInput    api.BookingCreate
 	bookingResult   api.Booking
 	bookingErr      error
+	upcoming        []api.Booking
+	upcomingErr     error
+	cancelID        string
+	cancelErr       error
 }
 
 func (f *fakeEventTypes) ListEventTypes(_ context.Context, includeArchived bool) ([]api.EventType, error) {
@@ -105,6 +109,15 @@ func (f *fakeEventTypes) CreateBooking(_ context.Context, input api.BookingCreat
 		Status:         "confirmed",
 		CreatedAt:      time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC),
 	}, nil
+}
+
+func (f *fakeEventTypes) ListUpcomingBookings(_ context.Context, _ time.Time) ([]api.Booking, error) {
+	return f.upcoming, f.upcomingErr
+}
+
+func (f *fakeEventTypes) CancelBooking(_ context.Context, id string) error {
+	f.cancelID = id
+	return f.cancelErr
 }
 
 func seededEventType() api.EventType {
@@ -786,5 +799,142 @@ func TestBookPageShowsBookingBanners(t *testing.T) {
 	}
 	if !strings.Contains(body, "Этот слот уже занят") {
 		t.Fatal("conflict banner should be rendered")
+	}
+}
+
+func sampleBooking() api.Booking {
+	comment := "Обсудим API"
+	return api.Booking{
+		Id:             "55555555-5555-4555-8555-555555555555",
+		EventTypeId:    "11111111-1111-4111-8111-111111111111",
+		EventTypeTitle: "30-минутный звонок",
+		GuestName:      "Иван",
+		GuestEmail:     "ivan@example.com",
+		Comment:        &comment,
+		StartAt:        time.Date(2026, 12, 4, 9, 0, 0, 0, time.UTC),
+		EndAt:          time.Date(2026, 12, 4, 9, 30, 0, 0, time.UTC),
+		Status:         "confirmed",
+		CreatedAt:      time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC),
+	}
+}
+
+func TestListBookingsAPI(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{upcoming: []api.Booking{sampleBooking()}})
+
+	status, body := getPage(t, srv.URL+"/api/bookings")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+
+	var bookings []api.Booking
+	if err := json.Unmarshal([]byte(body), &bookings); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if len(bookings) != 1 || bookings[0].GuestName != "Иван" {
+		t.Fatalf("unexpected bookings: %+v", bookings)
+	}
+}
+
+func TestCancelBookingAPI(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	req, err := http.NewRequest(http.MethodDelete, srv.URL+"/api/bookings/abc", nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("DELETE /api/bookings/abc: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusNoContent)
+	}
+	if lister.cancelID != "abc" {
+		t.Fatalf("cancel id = %q, want abc", lister.cancelID)
+	}
+}
+
+func TestCancelBookingAPINotFound(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{cancelErr: store.ErrNotFound})
+
+	req, err := http.NewRequest(http.MethodDelete, srv.URL+"/api/bookings/missing", nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("DELETE /api/bookings/missing: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusNotFound)
+	}
+}
+
+func TestEventsPage(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{upcoming: []api.Booking{sampleBooking()}})
+
+	status, body := getPage(t, srv.URL+"/events")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	for _, want := range []string{"Предстоящие встречи", "Иван", "ivan@example.com", "30-минутный звонок", "Отменить"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("events page does not contain %q", want)
+		}
+	}
+}
+
+func TestEventsPageEmpty(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{})
+
+	status, body := getPage(t, srv.URL+"/events")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+	if !strings.Contains(body, "Предстоящих встреч пока нет") {
+		t.Fatal("empty state should be rendered")
+	}
+}
+
+func TestEventsCancelForm(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeEventTypes{}
+	srv := newTestServer(t, lister)
+
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	res, err := client.PostForm(srv.URL+"/events/abc/cancel", nil)
+	if err != nil {
+		t.Fatalf("POST cancel: %v", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusSeeOther)
+	}
+	if location := res.Header.Get("Location"); location != "/events" {
+		t.Fatalf("redirect = %q, want /events", location)
+	}
+	if lister.cancelID != "abc" {
+		t.Fatalf("cancel id = %q, want abc", lister.cancelID)
 	}
 }

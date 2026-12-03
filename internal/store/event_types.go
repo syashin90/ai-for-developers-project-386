@@ -286,3 +286,74 @@ func utcPtr(t *time.Time) *time.Time {
 	utc := t.UTC()
 	return &utc
 }
+
+// ListUpcomingBookings returns confirmed bookings starting at or after now.
+func (s *Store) ListUpcomingBookings(ctx context.Context, now time.Time) ([]api.Booking, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT b.id, b.event_type_id, et.title, b.guest_name, b.guest_email,
+		       b.comment, b.start_at, b.end_at, b.status, b.created_at
+		FROM bookings b
+		JOIN event_types et ON et.id = b.event_type_id
+		WHERE b.status = 'confirmed'
+		  AND b.start_at >= $1
+		ORDER BY b.start_at, b.created_at`, now.UTC())
+	if err != nil {
+		return nil, fmt.Errorf("query upcoming bookings: %w", err)
+	}
+	defer rows.Close()
+
+	bookings := make([]api.Booking, 0)
+	for rows.Next() {
+		var (
+			id          uuid.UUID
+			eventTypeID uuid.UUID
+			eventTitle  string
+			guestName   string
+			guestEmail  string
+			comment     *string
+			startAt     time.Time
+			endAt       time.Time
+			status      string
+			createdAt   time.Time
+		)
+		if err := rows.Scan(&id, &eventTypeID, &eventTitle, &guestName, &guestEmail, &comment, &startAt, &endAt, &status, &createdAt); err != nil {
+			return nil, fmt.Errorf("scan upcoming booking: %w", err)
+		}
+		bookings = append(bookings, api.Booking{
+			Id:             id.String(),
+			EventTypeId:    eventTypeID.String(),
+			EventTypeTitle: eventTitle,
+			GuestName:      guestName,
+			GuestEmail:     guestEmail,
+			Comment:        comment,
+			StartAt:        startAt.UTC(),
+			EndAt:          endAt.UTC(),
+			Status:         status,
+			CreatedAt:      createdAt.UTC(),
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate upcoming bookings: %w", err)
+	}
+	return bookings, nil
+}
+
+// CancelBooking marks a booking as cancelled. It is idempotent.
+func (s *Store) CancelBooking(ctx context.Context, id string) error {
+	bookingID, err := uuid.Parse(id)
+	if err != nil {
+		return ErrNotFound
+	}
+
+	commandTag, err := s.pool.Exec(ctx, `
+		UPDATE bookings
+		SET status = 'cancelled'
+		WHERE id = $1`, bookingID)
+	if err != nil {
+		return fmt.Errorf("cancel booking: %w", err)
+	}
+	if commandTag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

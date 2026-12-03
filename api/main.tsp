@@ -153,4 +153,13 @@ interface Bookings {
   @doc("Создать встречу.")
   @post
   create(@body body: BookingCreate): Booking | Error;
+
+  @doc("Предстоящие подтверждённые встречи.")
+  @get
+  list(): Booking[] | Error;
+
+  @doc("Отменить встречу.")
+  @delete
+  @route("/{id}")
+  cancel(@path id: string): void | Error;
 }

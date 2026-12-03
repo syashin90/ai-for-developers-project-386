@@ -306,3 +306,91 @@ func TestCreateBookingConflictAndConcurrency(t *testing.T) {
 		t.Fatalf("archived event type booking error = %v, want ErrNotFound", err)
 	}
 }
+
+func TestListUpcomingAndCancelBooking(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `TRUNCATE event_types CASCADE`); err != nil {
+		t.Fatalf("truncate event types: %v", err)
+	}
+
+	s := New(pool)
+	eventType, err := s.CreateEventType(ctx, api.EventTypeCreate{
+		Title:       "30-минутный звонок",
+		DurationMin: 30,
+	})
+	if err != nil {
+		t.Fatalf("create event type: %v", err)
+	}
+	eventTypeID := uuid.MustParse(eventType.Id)
+
+	firstID := uuid.New()
+	secondID := uuid.New()
+	cancelledID := uuid.New()
+	pastID := uuid.New()
+
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO bookings (id, event_type_id, guest_name, guest_email, start_at, end_at, status)
+		VALUES
+			($1, $2, 'Первый', 'first@example.com', '2026-12-04 09:00+00', '2026-12-04 09:30+00', 'confirmed'),
+			($3, $2, 'Второй', 'second@example.com', '2026-12-04 10:00+00', '2026-12-04 10:30+00', 'confirmed'),
+			($4, $2, 'Отменённый', 'cancelled@example.com', '2026-12-04 11:00+00', '2026-12-04 11:30+00', 'cancelled'),
+			($5, $2, 'Прошлый', 'past@example.com', '2026-12-02 09:00+00', '2026-12-02 09:30+00', 'confirmed')`,
+		firstID, eventTypeID, secondID, cancelledID, pastID,
+	); err != nil {
+		t.Fatalf("insert bookings: %v", err)
+	}
+
+	now := time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC)
+	bookings, err := s.ListUpcomingBookings(ctx, now)
+	if err != nil {
+		t.Fatalf("list upcoming: %v", err)
+	}
+	if len(bookings) != 2 {
+		t.Fatalf("upcoming bookings = %d, want 2", len(bookings))
+	}
+	if bookings[0].GuestName != "Первый" || bookings[1].GuestName != "Второй" {
+		t.Fatalf("unexpected order: %+v", bookings)
+	}
+
+	intervals, err := s.ListConfirmedIntervals(ctx,
+		time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 4, 9, 15, 0, 0, time.UTC),
+	)
+	if err != nil {
+		t.Fatalf("list intervals before cancel: %v", err)
+	}
+	if len(intervals) != 1 {
+		t.Fatalf("intervals before cancel = %d, want 1", len(intervals))
+	}
+
+	if err := s.CancelBooking(ctx, firstID.String()); err != nil {
+		t.Fatalf("cancel booking: %v", err)
+	}
+	if err := s.CancelBooking(ctx, firstID.String()); err != nil {
+		t.Fatalf("second cancel should be idempotent: %v", err)
+	}
+	if err := s.CancelBooking(ctx, uuid.NewString()); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("cancel unknown error = %v, want ErrNotFound", err)
+	}
+
+	bookings, err = s.ListUpcomingBookings(ctx, now)
+	if err != nil {
+		t.Fatalf("list upcoming after cancel: %v", err)
+	}
+	if len(bookings) != 1 || bookings[0].GuestName != "Второй" {
+		t.Fatalf("upcoming after cancel = %+v, want only Второй", bookings)
+	}
+
+	intervals, err = s.ListConfirmedIntervals(ctx,
+		time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 4, 9, 15, 0, 0, time.UTC),
+	)
+	if err != nil {
+		t.Fatalf("list intervals after cancel: %v", err)
+	}
+	if len(intervals) != 0 {
+		t.Fatalf("intervals after cancel = %d, want 0", len(intervals))
+	}
+}

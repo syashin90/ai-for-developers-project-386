@@ -27,6 +27,8 @@ type EventTypeStore interface {
 	GetEventType(ctx context.Context, id string) (api.EventType, error)
 	ListConfirmedIntervals(ctx context.Context, from, to time.Time) ([]booking.Interval, error)
 	CreateBooking(ctx context.Context, input api.BookingCreate) (api.Booking, error)
+	ListUpcomingBookings(ctx context.Context, now time.Time) ([]api.Booking, error)
+	CancelBooking(ctx context.Context, id string) error
 }
 
 // Server wires HTTP routes to handlers and templates.
@@ -68,11 +70,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/event-types/{id}", s.archiveEventType)
 	mux.HandleFunc("GET /api/event-types/{id}/availability", s.eventTypeAvailability)
 	mux.HandleFunc("POST /api/bookings", s.createBooking)
+	mux.HandleFunc("GET /api/bookings", s.listBookings)
+	mux.HandleFunc("DELETE /api/bookings/{id}", s.cancelBooking)
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /book", s.book)
 	mux.HandleFunc("GET /book/{eventTypeID}", s.bookType)
 	mux.HandleFunc("POST /book/{eventTypeID}", s.bookSlotForm)
 	mux.HandleFunc("GET /events", s.events)
+	mux.HandleFunc("POST /events/{id}/cancel", s.eventsCancel)
 	mux.HandleFunc("GET /admin", s.admin)
 	mux.HandleFunc("POST /admin/event-types", s.adminCreate)
 	mux.HandleFunc("POST /admin/event-types/{id}/archive", s.adminArchive)
@@ -239,15 +244,6 @@ func (s *Server) book(w http.ResponseWriter, _ *http.Request) {
 		"book",
 		"Запись на встречу",
 		"Выберите тип встречи на главной, чтобы открыть календарь и свободные слоты.",
-	)
-}
-
-func (s *Server) events(w http.ResponseWriter, _ *http.Request) {
-	s.renderPlaceholder(
-		w,
-		"events",
-		"Предстоящие встречи",
-		"Список встреч появится после реализации бронирования. Пока можно вернуться на главную.",
 	)
 }
 

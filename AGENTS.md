@@ -38,11 +38,12 @@ Preferred, with [mise](https://mise.jdx.dev):
 | `mise run css` | Rebuild `web/static/app.css` after template changes. |
 | `mise run generate` | Regenerate OpenAPI and Go types from TypeSpec. |
 | `mise run seed` | Seed demo event types. |
+| `mise run e2e` | Run Playwright E2E against a running server. |
 | `mise run check` | **One command for all checks** (same as CI). |
 | `mise run migrate` | Apply migrations manually. |
 | `mise run hooks` | Install git hooks. |
 
-Without mise, the same actions are Make targets: `make setup`, `make run`, `make test`, `make lint`, `make css`, `make generate`, `make seed`, `make check`, `make migrate`, `make hooks`.
+Without mise, the same actions are Make targets: `make setup`, `make run`, `make test`, `make lint`, `make css`, `make generate`, `make seed`, `make e2e`, `make check`, `make migrate`, `make hooks`.
 
 `mise run check` calls `make check`: gofmt check, `go vet`, staticcheck, `go test ./...`, build, CSS freshness, and a check that generated contract files are up to date. CI (`.github/workflows/ci.yml`) runs `mise run check` on every push and pull request.
 

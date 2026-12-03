@@ -8,7 +8,7 @@ OAPI_CODEGEN_VERSION ?= v2.4.1
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable
 PORT ?= 8080
 
-.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check css css-check generate generate-check seed migrate docker-up docker-down docker-logs hooks clean
+.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check css css-check generate generate-check seed e2e migrate docker-up docker-down docker-logs hooks clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -49,6 +49,12 @@ generate-check: generate ## Fail if generated contract files are stale
 
 seed: ## Seed demo event types
 	DATABASE_URL="$(DATABASE_URL)" $(GO) run ./cmd/seed
+
+node_modules/.bin/playwright: package-lock.json package.json
+	npm ci
+
+e2e: node_modules/.bin/playwright ## Run Playwright E2E against a running server
+	./node_modules/.bin/playwright test
 
 run: ## Run the app locally (requires Postgres)
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" $(GO) run ./cmd/app

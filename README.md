@@ -91,6 +91,7 @@ mise run lint          # линтеры
 mise run css           # пересобрать Tailwind CSS после правок шаблонов
 mise run generate      # пересобрать OpenAPI и Go-типы из TypeSpec
 mise run seed          # демо-типы встреч
+mise run e2e           # Playwright E2E (нужен запущенный сервер)
 make fmt               # форматирование
 make hooks             # pre-commit hook: gofmt + vet
 mise run migrate       # применить миграции вручную

@@ -6,6 +6,7 @@
     "css:watch": "tailwindcss -c tailwind.config.js -i web/static/input.css -o web/static/app.css --watch"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@typespec/compiler": "^1.18.0",
     "@typespec/http": "^1.18.0",
     "@typespec/openapi3": "^1.18.0",

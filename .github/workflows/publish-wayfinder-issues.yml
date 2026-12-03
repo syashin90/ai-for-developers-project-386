@@ -1,0 +1,25 @@
+name: Publish wayfinder issues
+
+on:
+  push:
+    paths:
+      - ".scratch/wayfinder/**"
+      - "scripts/publish-wayfinder-issues.sh"
+      - ".github/workflows/publish-wayfinder-issues.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish map and tickets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/publish-wayfinder-issues.sh

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BookingsCancelData, BookingsCancelErrors, BookingsCancelResponses, BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, BookingsListData, BookingsListResponses, EventTypesArchiveData, EventTypesArchiveErrors, EventTypesArchiveResponses, EventTypesAvailabilityData, EventTypesAvailabilityErrors, EventTypesAvailabilityResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesListData, EventTypesListResponses } from './types.gen';
+import type { BookingsCancelData, BookingsCancelErrors, BookingsCancelResponses, BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, BookingsListData, BookingsListErrors, BookingsListResponses, EventTypesArchiveData, EventTypesArchiveErrors, EventTypesArchiveResponses, EventTypesAvailabilityData, EventTypesAvailabilityErrors, EventTypesAvailabilityResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesListData, EventTypesListErrors, EventTypesListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -21,7 +21,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 /**
  * Предстоящие подтверждённые встречи.
  */
-export const bookingsList = <ThrowOnError extends boolean = false>(options?: Options<BookingsListData, ThrowOnError>): RequestResult<BookingsListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<BookingsListResponses, unknown, ThrowOnError>({ url: '/api/bookings', ...options });
+export const bookingsList = <ThrowOnError extends boolean = false>(options?: Options<BookingsListData, ThrowOnError>): RequestResult<BookingsListResponses, BookingsListErrors, ThrowOnError> => (options?.client ?? client).get<BookingsListResponses, BookingsListErrors, ThrowOnError>({ url: '/api/bookings', ...options });
 
 /**
  * Создать встречу.
@@ -43,7 +43,7 @@ export const bookingsCancel = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Список типов встреч. По умолчанию только активные.
  */
-export const eventTypesList = <ThrowOnError extends boolean = false>(options?: Options<EventTypesListData, ThrowOnError>): RequestResult<EventTypesListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<EventTypesListResponses, unknown, ThrowOnError>({ url: '/api/event-types', ...options });
+export const eventTypesList = <ThrowOnError extends boolean = false>(options?: Options<EventTypesListData, ThrowOnError>): RequestResult<EventTypesListResponses, EventTypesListErrors, ThrowOnError> => (options?.client ?? client).get<EventTypesListResponses, EventTypesListErrors, ThrowOnError>({ url: '/api/event-types', ...options });
 
 /**
  * Создать тип встречи.

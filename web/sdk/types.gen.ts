@@ -193,11 +193,24 @@ export type BookingsListData = {
     url: '/api/bookings';
 };
 
+export type BookingsListErrors = {
+    /**
+     * Внутренняя ошибка сервера.
+     */
+    500: Error;
+    /**
+     * База данных недоступна.
+     */
+    503: Error;
+};
+
+export type BookingsListError = BookingsListErrors[keyof BookingsListErrors];
+
 export type BookingsListResponses = {
     /**
      * The request has succeeded.
      */
-    200: Array<Booking> | Error;
+    200: Array<Booking>;
 };
 
 export type BookingsListResponse = BookingsListResponses[keyof BookingsListResponses];
@@ -271,11 +284,24 @@ export type EventTypesListData = {
     url: '/api/event-types';
 };
 
+export type EventTypesListErrors = {
+    /**
+     * Внутренняя ошибка сервера.
+     */
+    500: Error;
+    /**
+     * База данных недоступна.
+     */
+    503: Error;
+};
+
+export type EventTypesListError = EventTypesListErrors[keyof EventTypesListErrors];
+
 export type EventTypesListResponses = {
     /**
      * The request has succeeded.
      */
-    200: Array<EventType> | Error;
+    200: Array<EventType>;
 };
 
 export type EventTypesListResponse = EventTypesListResponses[keyof EventTypesListResponses];

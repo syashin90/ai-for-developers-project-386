@@ -139,6 +139,18 @@ model NotFound {
   @body body: Error;
 }
 
+@doc("Внутренняя ошибка сервера.")
+model InternalError {
+  @statusCode statusCode: 500;
+  @body body: Error;
+}
+
+@doc("База данных недоступна.")
+model ServiceUnavailable {
+  @statusCode statusCode: 503;
+  @body body: Error;
+}
+
 @doc("Слот занят.")
 model Conflict {
   @statusCode statusCode: 409;
@@ -172,7 +184,7 @@ model Error {
 interface EventTypes {
   @doc("Список типов встреч. По умолчанию только активные.")
   @get
-  list(@query includeArchived?: boolean): EventType[] | Error;
+  list(@query includeArchived?: boolean): EventType[] | InternalError | ServiceUnavailable;
 
   @doc("Создать тип встречи.")
   @post
@@ -197,7 +209,7 @@ interface Bookings {
 
   @doc("Предстоящие подтверждённые встречи.")
   @get
-  list(): Booking[] | Error;
+  list(): Booking[] | InternalError | ServiceUnavailable;
 
   @doc("Отменить встречу.")
   @delete

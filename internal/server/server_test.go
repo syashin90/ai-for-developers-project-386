@@ -288,6 +288,25 @@ func TestListEventTypesAPIPassesIncludeArchived(t *testing.T) {
 	}
 }
 
+func TestListAPIsReportInternalErrors(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, &fakeEventTypes{
+		err:         errors.New("database failure"),
+		upcomingErr: errors.New("database failure"),
+	})
+
+	for _, path := range []string{"/api/event-types", "/api/bookings"} {
+		status, body := getPage(t, srv.URL+path)
+		if status != http.StatusInternalServerError {
+			t.Fatalf("GET %s status = %d, want %d", path, status, http.StatusInternalServerError)
+		}
+		if strings.TrimSpace(body) != `{"error":"internal"}` {
+			t.Fatalf("GET %s body = %q, want internal error", path, body)
+		}
+	}
+}
+
 func TestHomeShowsEmptyState(t *testing.T) {
 	t.Parallel()
 
@@ -974,6 +993,11 @@ func TestAppStartsWithoutDatabase(t *testing.T) {
 	status, _ = getPage(t, srv.URL+"/api/event-types")
 	if status != http.StatusServiceUnavailable {
 		t.Fatalf("api status = %d, want 503", status)
+	}
+
+	status, _ = getPage(t, srv.URL+"/api/bookings")
+	if status != http.StatusServiceUnavailable {
+		t.Fatalf("bookings api status = %d, want 503", status)
 	}
 
 	status, _ = getPage(t, srv.URL+"/healthz")

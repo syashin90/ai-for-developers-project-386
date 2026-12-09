@@ -28,3 +28,10 @@
 - пересекающаяся запись на 30 минут в `10:00` отклонена → `409 slot_taken`.
 
 Docker стартует без `DATABASE_URL`; README описывает MCP, Render/Railway и хранение данных. Осталась только asciinema-запись.
+
+## Commits
+
+- [`276e284`](https://github.com/syashin90/ai-for-developers-project-386/commit/276e284) — `feat(deploy): start without database and add Railway MCP config`.
+- [`e35541f`](https://github.com/syashin90/ai-for-developers-project-386/commit/e35541f) — `docs(deploy): add render blueprint and deployment guide`.
+- [`162ef8c`](https://github.com/syashin90/ai-for-developers-project-386/commit/162ef8c) — `docs(deploy): publish working Render URL`.
+- [`9f071f3`](https://github.com/syashin90/ai-for-developers-project-386/commit/9f071f3) — `docs(deploy): use Render API key header for MCP`.

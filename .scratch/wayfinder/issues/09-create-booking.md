@@ -25,3 +25,8 @@
 - `/book/{id}`: форма имени/email/комментария, успешный редирект с баннером, конфликт перерисовывает страницу с ошибкой и обновлённой занятостью.
 - Тесты: API create/validation/conflict/not-found, форма и конфликт формы, unit `ValidateSlot`, store-интеграция с конфликтом и конкурентными запросами.
 - Ручная проверка: создание `201`, повтор `409 slot_taken`, баннер «Встреча создана».
+
+## Commits
+
+- [`28e1cc3`](https://github.com/syashin90/ai-for-developers-project-386/commit/28e1cc3) — `feat(booking): create bookings with conflict protection`.
+- [`daa9a72`](https://github.com/syashin90/ai-for-developers-project-386/commit/daa9a72) — `fix: address code review findings`.

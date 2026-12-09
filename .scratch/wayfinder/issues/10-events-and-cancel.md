@@ -23,3 +23,7 @@
 - API: `GET` списка и `DELETE` отмены с кодами `200/204/404`.
 - Тесты: API list/cancel/not-found, страница событий, пустое состояние, форма отмены; store-интеграция с сортировкой, фильтрацией cancelled/past, идемпотентностью и освобождением слота.
 - Ручная проверка: создание, список, отмена через форму, исчезновение из списка.
+
+## Commits
+
+- [`08f25b4`](https://github.com/syashin90/ai-for-developers-project-386/commit/08f25b4) — `feat(events): list and cancel upcoming bookings`.

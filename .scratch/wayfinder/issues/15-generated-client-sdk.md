@@ -17,3 +17,8 @@
 ## Answer
 
 Добавлены `@hey-api/openapi-ts`, `@hey-api/client-fetch`, `esbuild` и TypeScript 5.9.3. `make generate` теперь выполняет TypeSpec → OpenAPI 3.0 → Go-типы + `net/http`-маршруты (`std-http-server`) + TS SDK в `web/sdk` → бандл `web/static/sdk.js` через esbuild. `internal/server` реализует сгенерированный `api.ServerInterface`, а `Handler()` регистрирует API через `api.HandlerFromMux`; ручные `mux.HandleFunc` для `/api/...` удалены. `web/sdk-entry.ts` настраивает baseUrl на текущий origin. `web/static/booking.js` использует `CalendarApi.bookingsCreate`; форма помечена `data-booking-form` и `hx-boost="false"`, чтобы HTMX не перехватывал submit. Server-side форма остаётся fallback. E2E проверяет `window.CalendarApi` и inline-ошибку конфликта.
+
+## Commits
+
+- [`246c04c`](https://github.com/syashin90/ai-for-developers-project-386/commit/246c04c) — `feat(sdk): generate client and use it for booking`.
+- [`ee4c71a`](https://github.com/syashin90/ai-for-developers-project-386/commit/ee4c71a) — `build(api): generate net/http routes from contract`.

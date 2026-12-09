@@ -23,3 +23,7 @@
 - Страница `/book/{id}`: тип, описание, длительность, 14-дневная сетка с `freeCount`, слоты выбранного дня, занятые слоты недоступны, выбранный слот показывает панель подтверждения (форма — в тикете 09).
 - Тесты: unit для окна/сетки/длительностей/занятости/встык; API availability; страница записи, выбор слота, занятый слот, 404; store-интеграция с Postgres.
 - Ручная проверка на реальном Postgres: availability вернула 14 дней, страница записи отвечает `200`.
+
+## Commits
+
+- [`68eae44`](https://github.com/syashin90/ai-for-developers-project-386/commit/68eae44) — `feat(booking): show 14-day availability and booking page`.

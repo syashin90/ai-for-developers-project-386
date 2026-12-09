@@ -14,4 +14,10 @@
 
 ## Answer
 
-CI-workflow поднимает `postgres:16-alpine` с базой `calendar_test`, передаёт `TEST_DATABASE_URL` и запускает `mise run check`. В проверку входят gofmt, vet, staticcheck, Go-тесты с реальным Postgres, сборка, актуальность CSS и проверка генерации TypeSpec/OpenAPI/Go-типов/маршрутов/SDK. Проверка использует `git status --porcelain` по путям генерации, поэтому ловит и изменённые, и новые неотслеживаемые файлы. Branch protection — настройка репозитория, не файл; после пуша нужно включить защиту основной ветки и сделать проверку обязательной.
+CI-workflow поднимает `postgres:16-alpine` с базой `calendar_test`, передаёт `TEST_DATABASE_URL` и запускает `mise run check`. В проверку входят gofmt, vet, staticcheck, Go-тесты с реальным Postgres, сборка, актуальность CSS и проверка генерации TypeSpec/OpenAPI/Go-типов/маршрутов/SDK. Проверка использует `git diff --name-only` для изменённых файлов и `git ls-files --others --exclude-standard` для новых файлов по путям генерации. Branch protection — настройка репозитория, не файл; после пуша нужно включить защиту основной ветки и сделать проверку обязательной.
+
+## Commits
+
+- [`3825cdc`](https://github.com/syashin90/ai-for-developers-project-386/commit/3825cdc) — `ci: add postgres checks and release-please`.
+- [`4689dc6`](https://github.com/syashin90/ai-for-developers-project-386/commit/4689dc6) — `ci: run verify as the single gate`.
+- [`ee4c71a`](https://github.com/syashin90/ai-for-developers-project-386/commit/ee4c71a) — `build(api): generate net/http routes from contract`.

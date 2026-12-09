@@ -14,3 +14,9 @@
 ## Answer
 
 Добавлены Playwright-конфиг и сценарий `e2e/booking.spec.js`: тест создаёт уникальный тип через реальный API, находит свободный слот, проходит браузерный flow, проверяет баннер, список `/events` и отмену, затем архивирует тип. В CI добавлен отдельный job `Browser E2E`: `docker compose up --build`, ожидание `/healthz`, установка Chromium, `make e2e`, артефакты при падении и `docker compose down`. Локальный прогон на реальном сервере и Postgres прошёл.
+
+## Commits
+
+- [`617c908`](https://github.com/syashin90/ai-for-developers-project-386/commit/617c908) — `test(e2e): add browser booking scenario and CI job`.
+- [`daa9a72`](https://github.com/syashin90/ai-for-developers-project-386/commit/daa9a72) — `fix: address code review findings`.
+- [`246c04c`](https://github.com/syashin90/ai-for-developers-project-386/commit/246c04c) — `feat(sdk): generate client and use it for booking`.

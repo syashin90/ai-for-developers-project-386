@@ -40,3 +40,8 @@ Spec: #1
 ## GitHub dependencies
 
 None (can start immediately).
+
+## Commits
+
+- [`0a19cb0`](https://github.com/syashin90/ai-for-developers-project-386/commit/0a19cb0) — `feat(api): list event types end-to-end`.
+- [`ee4c71a`](https://github.com/syashin90/ai-for-developers-project-386/commit/ee4c71a) — `build(api): generate net/http routes from contract`.

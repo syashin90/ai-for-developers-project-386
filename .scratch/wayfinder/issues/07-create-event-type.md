@@ -23,3 +23,7 @@
 - `/admin`: форма создания, список активных и архивных типов, кнопка «Скрыть»; форма работает через серверные POST-обработчики.
 - Тесты: API create/validate/archive/not-found, админка, создание и архивация через форму, store-интеграция с Postgres.
 - Ручная проверка: создание через API и админку, появление на главной, архивация, исчезновение из активного списка.
+
+## Commits
+
+- [`b587474`](https://github.com/syashin90/ai-for-developers-project-386/commit/b587474) — `feat(admin): create and archive event types`.

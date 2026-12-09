@@ -18,4 +18,4 @@
 
 ## Answer
 
-Dockerfile собирается и запускается по `PORT`; без `DATABASE_URL` приложение стартует, главная отвечает `200`, `/healthz` — `503`. Добавлены `railway.json`, `.opencode/opencode.jsonc` с remote MCP `railway` (OAuth, без токенов) и README с порядком подключения, Render-альтернативой и правилом хранения данных. Публичный деплой и asciinema требуют аккаунтов/записи человека.
+Dockerfile собирается и запускается по `PORT`; без `DATABASE_URL` приложение стартует, главная отвечает `200`, `/healthz` — `503`. Добавлены `railway.json`, `render.yaml`, `.opencode/opencode.jsonc` с hosted MCP `render` и `railway` (OAuth, без токенов) и README с порядком подключения, Render/Railway-вариантами и правилом хранения данных. Публичный деплой и asciinema требуют аккаунтов/записи человека.

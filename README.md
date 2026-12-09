@@ -87,21 +87,21 @@ CI вызывается на каждый push и pull request: [`.github/workfl
 
 **Публичная ссылка: TODO — добавьте URL после деплоя.**
 
-### Railway (рекомендуется)
+### Render (рекомендуется)
 
-В репозитории есть [`railway.json`](railway.json) (сборка Dockerfile, health `/healthz`) и проектная MCP-конфигурация [`.opencode/opencode.jsonc`](.opencode/opencode.jsonc) с remote-сервером `railway`.
+В репозитории есть [`render.yaml`](render.yaml) (Docker, health `/healthz`) и проектная MCP-конфигурация [`.opencode/opencode.jsonc`](.opencode/opencode.jsonc) с hosted MCP `https://mcp.render.com/mcp`.
 
-1. В OpenCode откройте `/mcps`, выберите `railway` и войдите через OAuth. Токены в конфиг не добавляются.
-2. Создайте проект и Postgres. Задайте `DATABASE_URL` (connection string Postgres) и `AUTO_MIGRATE=true`.
-3. Задеплойте репозиторий: Railway собирает `Dockerfile`, сам передаёт `PORT`, приложение стартует автоматически.
+1. В OpenCode откройте `/mcps`, выберите `render` и войдите через OAuth. Токены в конфиг не добавляются.
+2. Через Render MCP создайте Postgres и web service из репозитория; задайте `DATABASE_URL` и `AUTO_MIGRATE=true`.
+3. Render собирает `Dockerfile`, сам передаёт `PORT`, приложение стартует автоматически.
 4. Проверьте `/healthz` и добавьте публичный URL в этот раздел.
 
-### Render (альтернатива)
+### Railway (альтернатива)
 
-1. Создайте Postgres в Neon и скопируйте connection string с `sslmode=require`.
-2. В Render создайте Web Service из репозитория, runtime **Docker**, health check `/healthz`.
-3. Задайте `DATABASE_URL` (Neon) и `AUTO_MIGRATE=true`; `PORT` Render передаёт сам.
-4. Blueprint — [`render.yaml`](render.yaml).
+1. В OpenCode откройте `/mcps`, выберите `railway` и войдите через OAuth.
+2. Создайте проект и Postgres. Задайте `DATABASE_URL` (connection string Postgres) и `AUTO_MIGRATE=true`.
+3. Задеплойте репозиторий: Railway собирает `Dockerfile`, сам передаёт `PORT`.
+4. Конфиг — [`railway.json`](railway.json).
 
 ### Запуск без БД
 

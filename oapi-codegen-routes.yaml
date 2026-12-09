@@ -1,0 +1,6 @@
+package: api
+output: internal/api/routes.gen.go
+generate:
+  std-http-server: true
+output-options:
+  skip-prune: true

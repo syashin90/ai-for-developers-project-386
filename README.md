@@ -24,7 +24,7 @@
 - **Go templates + HTMX + Tailwind** — Tailwind компилируется в `web/static/app.css`, Node нужен только для сборки стилей.
 - **Docker / Docker Compose**.
 - **[mise](https://mise.jdx.dev)** — версии инструментов и задачи; Go и Node зафиксированы в `mise.toml`.
-- Contract-first: TypeSpec → OpenAPI 3.0 → Go-типы и сгенерированный TypeScript SDK для формы бронирования.
+- Contract-first: TypeSpec → OpenAPI 3.0 → Go-типы, сгенерированные `net/http`-маршруты и TypeScript SDK для формы бронирования.
 
 ## Быстрый старт
 
@@ -76,7 +76,7 @@ mise run verify   # или make verify без mise
 - `go test ./...` с реальным Postgres;
 - сборку бинарника;
 - проверку актуальности CSS;
-- проверку, что TypeSpec/OpenAPI/Go-типы/TS SDK/бандл не разошлись;
+- проверку, что TypeSpec/OpenAPI/Go-типы/сгенерированные маршруты/TS SDK/бандл не разошлись, включая новые неотслеживаемые файлы генерации;
 - Playwright E2E на docker-compose с реальным сервером и БД.
 
 Быстрый вариант без браузера — `mise run check`.

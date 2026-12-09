@@ -9,7 +9,7 @@ import (
 	"github.com/syashin90/ai-for-developers-project-386/internal/store"
 )
 
-func (s *Server) listBookings(w http.ResponseWriter, r *http.Request) {
+func (s *Server) BookingsList(w http.ResponseWriter, r *http.Request) {
 	bookings, err := s.data.ListUpcomingBookings(r.Context(), s.now().UTC())
 	if errors.Is(err, store.ErrUnavailable) {
 		writeError(w, http.StatusServiceUnavailable, "unavailable")
@@ -26,8 +26,8 @@ func (s *Server) listBookings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, bookings)
 }
 
-func (s *Server) cancelBooking(w http.ResponseWriter, r *http.Request) {
-	err := s.data.CancelBooking(r.Context(), r.PathValue("id"))
+func (s *Server) BookingsCancel(w http.ResponseWriter, r *http.Request, id string) {
+	err := s.data.CancelBooking(r.Context(), id)
 	if errors.Is(err, store.ErrUnavailable) {
 		writeError(w, http.StatusServiceUnavailable, "unavailable")
 		return

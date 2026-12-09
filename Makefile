@@ -4,7 +4,7 @@ APP := calendar
 GO ?= go
 GOTOOLCHAIN ?= go1.22.12
 export GOTOOLCHAIN
-OAPI_CODEGEN_VERSION ?= v2.4.1
+OAPI_CODEGEN_VERSION ?= v2.6.0
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable
 PORT ?= 8080
 
@@ -42,16 +42,21 @@ css-check: node_modules/.bin/tailwindcss ## Fail if compiled CSS is stale
 	fi; \
 	rm -f "$$tmp"
 
-generate: node_modules/.bin/tsp node_modules/.bin/openapi-ts node_modules/.bin/esbuild ## Generate OpenAPI, Go types, TS SDK and browser bundle
+generate: node_modules/.bin/tsp node_modules/.bin/openapi-ts node_modules/.bin/esbuild ## Generate OpenAPI, Go types, routes, TS SDK and browser bundle
 	./node_modules/.bin/tsp compile api
 	./node_modules/.bin/openapi-ts -i "file://$$PWD/api/openapi.yaml" -o web/sdk -c @hey-api/client-fetch
 	./node_modules/.bin/esbuild web/sdk-entry.ts --bundle --format=iife --global-name=CalendarApi --outfile=web/static/sdk.js --minify
 	$(GO) run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$(OAPI_CODEGEN_VERSION) -config oapi-codegen.yaml api/openapi.yaml
+	$(GO) run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$(OAPI_CODEGEN_VERSION) -config oapi-codegen-routes.yaml api/openapi.yaml
 
-generate-check: generate ## Fail if generated contract files are stale
-	@if ! git diff --quiet -- api/openapi.yaml internal/api/types.gen.go web/sdk web/static/sdk.js; then \
+generate-check: generate ## Fail if generated contract files have unstaged changes or new files
+	@paths="api/openapi.yaml internal/api web/sdk web/static/sdk.js"; \
+	changed="$$(git diff --name-only -- $$paths)"; \
+	untracked="$$(git ls-files --others --exclude-standard -- $$paths)"; \
+	if [ -n "$$changed" ] || [ -n "$$untracked" ]; then \
 		echo "generated contract is stale; run 'make generate' and commit"; \
-		git diff --stat -- api/openapi.yaml internal/api/types.gen.go web/sdk web/static/sdk.js; \
+		[ -z "$$changed" ] || { echo "changed:"; echo "$$changed"; }; \
+		[ -z "$$untracked" ] || { echo "untracked:"; echo "$$untracked"; }; \
 		exit 1; \
 	fi
 

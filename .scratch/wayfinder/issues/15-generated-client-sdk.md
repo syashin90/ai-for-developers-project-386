@@ -6,7 +6,8 @@
 
 **Status:** resolved
 
-- [x] `mise run generate` собирает TypeSpec → OpenAPI → Go-типы → TypeScript SDK → браузерный бандл.
+- [x] `mise run generate` собирает TypeSpec → OpenAPI → Go-типы и `net/http`-маршруты → TypeScript SDK → браузерный бандл.
+- [x] Сервер регистрирует API-маршруты через сгенерированный `api.HandlerFromMux`; ручной список маршрутов удалён.
 - [x] SDK генерируется из OpenAPI, а не пишется руками; бандл подключается на странице записи.
 - [x] Форма бронирования вызывает `POST /api/bookings` через SDK; есть server fallback без JS.
 - [x] E2E проверяет, что SDK загружен и что конфликт показывается через SDK-путь.
@@ -15,4 +16,4 @@
 
 ## Answer
 
-Добавлены `@hey-api/openapi-ts`, `@hey-api/client-fetch`, `esbuild` и TypeScript 5.9.3. `make generate` теперь выполняет TypeSpec → OpenAPI 3.0 → Go-типы + TS SDK в `web/sdk` → бандл `web/static/sdk.js` через esbuild. `web/sdk-entry.ts` настраивает baseUrl на текущий origin. `web/static/booking.js` использует `CalendarApi.bookingsCreate`; форма помечена `data-booking-form` и `hx-boost="false"`, чтобы HTMX не перехватывал submit. Server-side форма остаётся fallback. E2E проверяет `window.CalendarApi` и inline-ошибку конфликта.
+Добавлены `@hey-api/openapi-ts`, `@hey-api/client-fetch`, `esbuild` и TypeScript 5.9.3. `make generate` теперь выполняет TypeSpec → OpenAPI 3.0 → Go-типы + `net/http`-маршруты (`std-http-server`) + TS SDK в `web/sdk` → бандл `web/static/sdk.js` через esbuild. `internal/server` реализует сгенерированный `api.ServerInterface`, а `Handler()` регистрирует API через `api.HandlerFromMux`; ручные `mux.HandleFunc` для `/api/...` удалены. `web/sdk-entry.ts` настраивает baseUrl на текущий origin. `web/static/booking.js` использует `CalendarApi.bookingsCreate`; форма помечена `data-booking-form` и `hx-boost="false"`, чтобы HTMX не перехватывал submit. Server-side форма остаётся fallback. E2E проверяет `window.CalendarApi` и inline-ошибку конфликта.

@@ -40,6 +40,10 @@ type Server struct {
 	now       func() time.Time
 }
 
+// The API routes are registered by the generated std-http mux, so the server
+// must satisfy the generated handler interface.
+var _ api.ServerInterface = (*Server)(nil)
+
 func New(healthHandler http.Handler, data DataStore) (*Server, error) {
 	templates, err := template.ParseFS(web.FS, "templates/*.html")
 	if err != nil {
@@ -65,13 +69,6 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", s.health)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.static))
-	mux.HandleFunc("GET /api/event-types", s.listEventTypes)
-	mux.HandleFunc("POST /api/event-types", s.createEventType)
-	mux.HandleFunc("DELETE /api/event-types/{id}", s.archiveEventType)
-	mux.HandleFunc("GET /api/event-types/{id}/availability", s.eventTypeAvailability)
-	mux.HandleFunc("POST /api/bookings", s.createBooking)
-	mux.HandleFunc("GET /api/bookings", s.listBookings)
-	mux.HandleFunc("DELETE /api/bookings/{id}", s.cancelBooking)
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /book", s.book)
 	mux.HandleFunc("GET /book/{eventTypeID}", s.bookType)
@@ -81,7 +78,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin", s.admin)
 	mux.HandleFunc("POST /admin/event-types", s.adminCreate)
 	mux.HandleFunc("POST /admin/event-types/{id}/archive", s.adminArchive)
-	return mux
+	return api.HandlerFromMux(s, mux)
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
@@ -113,8 +110,8 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) listEventTypes(w http.ResponseWriter, r *http.Request) {
-	includeArchived := r.URL.Query().Get("includeArchived") == "true"
+func (s *Server) EventTypesList(w http.ResponseWriter, r *http.Request, params api.EventTypesListParams) {
+	includeArchived := params.IncludeArchived != nil && *params.IncludeArchived
 	eventTypes, err := s.data.ListEventTypes(r.Context(), includeArchived)
 	if errors.Is(err, store.ErrUnavailable) {
 		writeError(w, http.StatusServiceUnavailable, "unavailable")
@@ -131,7 +128,7 @@ func (s *Server) listEventTypes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, eventTypes)
 }
 
-func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
+func (s *Server) EventTypesCreate(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 
 	var input api.EventTypeCreate
@@ -158,8 +155,8 @@ func (s *Server) createEventType(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, eventType)
 }
 
-func (s *Server) archiveEventType(w http.ResponseWriter, r *http.Request) {
-	err := s.data.ArchiveEventType(r.Context(), r.PathValue("id"))
+func (s *Server) EventTypesArchive(w http.ResponseWriter, r *http.Request, id string) {
+	err := s.data.ArchiveEventType(r.Context(), id)
 	if errors.Is(err, store.ErrUnavailable) {
 		writeError(w, http.StatusServiceUnavailable, "unavailable")
 		return

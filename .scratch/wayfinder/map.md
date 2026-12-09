@@ -21,7 +21,7 @@
 - [Scope and destination](issues/01-scope-and-destination.md): полный путь до сдачи; auth, мультихост, внешние календари, уведомления, reschedule и guest cancel — вне scope.
 - [API shape and errors](issues/02-api-shape.md): `/api` с endpoint'ами типов, доступности, броней; UUID, RFC3339 UTC, `{ "error": "<code>" }`, коды 400/404/409/422/500.
 - [Conflict strategy](issues/03-conflict-strategy.md): транзакция + глобальный `pg_advisory_xact_lock`, проверка только по `confirmed`, встык разрешено, второй конкурентный запрос — `409`.
-- [Contract and UI](issues/04-contract-and-ui.md): TypeSpec — источник истины, OpenAPI 3.0, Go-типы через `oapi-codegen`, без TS SDK; серверный UI на Go-шаблонах + HTMX.
+- [Contract and UI](issues/04-contract-and-ui.md): TypeSpec — источник истины, OpenAPI 3.0, Go-типы и `net/http`-маршруты через `oapi-codegen`, TypeScript SDK для формы бронирования; серверный UI на Go-шаблонах + HTMX.
 - [Testing boundaries](issues/05-testing-boundaries.md): unit для слотов/пересечений, API-интеграция к реальному серверу и Postgres, Playwright E2E к реальному серверу, без моков API.
 - [06 Tracer bullet: список типов встреч](issues/06-tracer-bullet-event-types.md): контракт → генерация → store → главная; API и UI покрыты тестами, ручная проверка на реальном Postgres.
 - [07 Создание и архивация типов](issues/07-create-event-type.md): `POST/DELETE`, валидация, `/admin`, архив скрывает тип без удаления истории.
@@ -32,7 +32,7 @@
 - [15 Генерируемый клиентский SDK](issues/15-generated-client-sdk.md): TypeSpec/OpenAPI/Go-типы/TS SDK/бандл одной командой; форма бронирования через SDK.
 - [16 Частичное наложение и эксперимент](issues/16-conflict-coverage.md): 60/30 минут → `409`, встык → `201`; тест падал при нарушенном правиле и прошёл после восстановления.
 - **12 Deploy/README/asciinema** — `ready-for-human`: публичный URL https://calendar-qm49.onrender.com работает; осталась asciinema.
-- [13 CI checks gate](issues/13-ci-checks.md): CI с Postgres-сервисом, generate diff, CSS и Go-тесты; branch protection — настройка репозитория.
+- [13 CI checks gate](issues/13-ci-checks.md): CI с Postgres-сервисом, generate diff (изменённые и новые файлы), CSS и Go-тесты; branch protection — настройка репозитория.
 - [14 Release-please](issues/14-release-please.md): release PR и changelog из Conventional Commits на `main`.
 
 ## Not yet specified

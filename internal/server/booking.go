@@ -43,8 +43,8 @@ type bookingPageData struct {
 	Booked       string
 }
 
-func (s *Server) eventTypeAvailability(w http.ResponseWriter, r *http.Request) {
-	eventType, days, err := s.buildAvailability(r.Context(), r.PathValue("id"))
+func (s *Server) EventTypesAvailability(w http.ResponseWriter, r *http.Request, id string) {
+	eventType, days, err := s.buildAvailability(r.Context(), id)
 	if errors.Is(err, store.ErrUnavailable) {
 		writeError(w, http.StatusServiceUnavailable, "unavailable")
 		return
@@ -172,7 +172,7 @@ func defaultDate(days []api.DayAvailability) string {
 	return ""
 }
 
-func (s *Server) createBooking(w http.ResponseWriter, r *http.Request) {
+func (s *Server) BookingsCreate(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 
 	var request struct {

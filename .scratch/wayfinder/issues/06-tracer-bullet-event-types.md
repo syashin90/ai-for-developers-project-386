@@ -10,6 +10,7 @@ Spec: #1
 
 - [x] В контракте описан тип встречи и операция списка активных типов, включая `includeArchived`.
 - [x] Из контракта генерируются Go-типы; повторная генерация не даёт diff.
+- [x] API-маршруты регистрируются через сгенерированный `api.HandlerFromMux`, а не вручную.
 - [x] Демо-тип создаётся отдельной seed-командой и не дублируется при повторном запуске.
 - [x] `GET /api/event-types` возвращает активные типы; архивные — только с `includeArchived=true`.
 - [x] Главная показывает активные типы и ведёт на `/book/{id}`.
@@ -20,7 +21,7 @@ Spec: #1
 ## Small end-to-end SDK scenario
 
 1. **TypeSpec**: `BookingCreate` и `POST /api/bookings`.
-2. **Генерация**: `mise run generate` собирает OpenAPI 3.0, Go-типы, TypeScript SDK в `web/sdk` и браузерный бандл `web/static/sdk.js`.
+2. **Генерация**: `mise run generate` собирает OpenAPI 3.0, Go-типы, `net/http`-маршруты, TypeScript SDK в `web/sdk` и браузерный бандл `web/static/sdk.js`.
 3. **Интерфейс**: `web/static/booking.js` вызывает `CalendarApi.bookingsCreate` из формы записи; ручных `fetch` для бронирования нет.
 4. **Сервер**: живой сервер отвечает `201` для свободного слота и `409 slot_taken` для занятого; интерфейс показывает понятное сообщение.
 5. **Проверка**: Go API-интеграция проверяет `201/409` на реальном Postgres; Playwright E2E проверяет SDK-вызов, подтверждение и конфликт на настоящем сервере.
@@ -29,7 +30,7 @@ Spec: #1
 
 Реализовано на `main`:
 
-- TypeSpec-контракт `EventType` и `GET /api/event-types`; OpenAPI 3.0, Go-типы, TS SDK и бандл сгенерированы и закоммичены.
+- TypeSpec-контракт `EventType` и `GET /api/event-types`; OpenAPI 3.0, Go-типы, `net/http`-маршруты, TS SDK и бандл сгенерированы и закоммичены.
 - Postgres-store отдаёт активные/архивные типы; время приводится к UTC.
 - Seed-команда идемпотентно создаёт демо-тип «30-минутный звонок».
 - Главная рендерит активные типы и ведёт на `/book/{id}`.

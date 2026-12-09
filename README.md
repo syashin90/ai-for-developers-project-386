@@ -91,10 +91,14 @@ CI вызывается на каждый push и pull request: [`.github/workfl
 
 В репозитории есть [`render.yaml`](render.yaml) (Docker, health `/healthz`) и проектная MCP-конфигурация [`.opencode/opencode.jsonc`](.opencode/opencode.jsonc) с hosted MCP `https://mcp.render.com/mcp`.
 
-1. В OpenCode откройте `/mcps`, выберите `render` и войдите через OAuth. Токены в конфиг не добавляются.
-2. Через Render MCP создайте Postgres и web service из репозитория; задайте `DATABASE_URL` и `AUTO_MIGRATE=true`.
-3. Render собирает `Dockerfile`, сам передаёт `PORT`, приложение стартует автоматически.
-4. Проверьте `/healthz` и добавьте публичный URL в этот раздел.
+Render MCP использует API-ключ через env, потому что этот клиент не поддерживает Render OAuth (dynamic client registration):
+
+1. Создайте API key в Render → Account Settings → API Keys.
+2. Задайте `RENDER_API_KEY` в окружении, из которого запускается OpenCode. В конфиг ключ не записывается: там `Bearer {env:RENDER_API_KEY}`.
+3. Через Render MCP создайте Postgres и web service из репозитория; задайте `DATABASE_URL` и `AUTO_MIGRATE=true`.
+4. Render собирает `Dockerfile`, сам передаёт `PORT`, приложение стартует автоматически. Проверьте `/healthz` и добавьте публичный URL в этот раздел.
+
+Если MCP недоступен, используйте Render Dashboard → **New → Blueprint** и [`render.yaml`](render.yaml), затем создайте Postgres и задайте `DATABASE_URL`.
 
 ### Railway (альтернатива)
 

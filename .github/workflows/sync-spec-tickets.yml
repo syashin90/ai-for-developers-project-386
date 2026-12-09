@@ -1,0 +1,26 @@
+name: Sync spec and tickets
+
+on:
+  push:
+    paths:
+      - ".scratch/wayfinder/spec.md"
+      - ".scratch/wayfinder/issues/**"
+      - "scripts/sync-spec-tickets.sh"
+      - ".github/workflows/sync-spec-tickets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sync spec and ticket links
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/sync-spec-tickets.sh
